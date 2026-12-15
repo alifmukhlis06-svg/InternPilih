@@ -1,6 +1,7 @@
 <?php
 // Coordinator-only supervisor directory and auditable student assignment.
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/academic-catalogue-data.php';
 require_once __DIR__ . '/mailer.php';
 
 function supervisorCoordinator(): array {
@@ -49,7 +50,7 @@ if ($method === 'GET' && $action === 'list') {
         s.academic_supervisor_assigned_at,v.name AS supervisor_name
         FROM students s JOIN users u ON u.id=s.user_id
         LEFT JOIN academic_supervisors v ON v.id=s.academic_supervisor_id
-        WHERE s.coordinator_id=? AND s.campus=? AND s.faculty=? AND s.programme=? AND u.role='student'
+        WHERE s.coordinator_id=? AND s.campus=? AND ((s.faculty=? AND s.programme=?) OR " . studentMappedToCoordinatorSql() . ") AND u.role='student'
         ORDER BY u.name");
     $students->execute(array_merge([$coordinator['id']],$scope));
     respond(['scope'=>$coordinator['scope'],'supervisors'=>$supervisors,'students'=>$students->get_result()->fetch_all()]);
@@ -62,7 +63,7 @@ if ($method === 'GET' && $action === 'history') {
         JOIN students s ON s.user_id=h.student_id JOIN users u ON u.id=s.user_id
         LEFT JOIN academic_supervisors previous ON previous.id=h.previous_supervisor_id
         LEFT JOIN academic_supervisors replacement ON replacement.id=h.new_supervisor_id
-        WHERE h.changed_by=? AND s.coordinator_id=? AND s.campus=? AND s.faculty=? AND s.programme=?
+        WHERE h.changed_by=? AND s.coordinator_id=? AND s.campus=? AND ((s.faculty=? AND s.programme=?) OR " . studentMappedToCoordinatorSql() . ")
         ORDER BY h.changed_at DESC,h.id DESC LIMIT 100");
     $stmt->execute(array_merge([$coordinator['id'],$coordinator['id']],$scope));
     respond(['history'=>$stmt->get_result()->fetch_all()]);
@@ -133,7 +134,7 @@ if ($method === 'POST' && $action === 'assign') {
         foreach ($studentIds as $studentId) {
             $studentId = (int)$studentId;
             $stmt = $database->prepare("SELECT s.user_id,s.academic_supervisor_id,u.name FROM students s JOIN users u ON u.id=s.user_id
-                WHERE s.user_id=? AND s.coordinator_id=? AND s.campus=? AND s.faculty=? AND s.programme=? AND u.role='student' FOR UPDATE OF s");
+                WHERE s.user_id=? AND s.coordinator_id=? AND s.campus=? AND ((s.faculty=? AND s.programme=?) OR " . studentMappedToCoordinatorSql() . ") AND u.role='student' FOR UPDATE OF s");
             $stmt->execute(array_merge([$studentId,$coordinator['id']],$scope));
             $student = $stmt->get_result()->fetch_assoc();
             if (!$student) {

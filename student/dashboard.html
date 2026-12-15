@@ -52,6 +52,7 @@
   </header>
 
   <main class="content fade-in dashboard-workspace student-dashboard-content">
+    <div class="alert alert-info" id="coordinatorAssignmentNotice" role="status" hidden>Coordinator assignment pending.</div>
     <section class="dashboard-brief workspace-intro" aria-labelledby="student-brief-title">
       <div class="dashboard-brief-copy">
         <span class="dashboard-brief-kicker">Student workspace</span>
@@ -170,6 +171,9 @@
 </div>
 
 <script>
+window.authReady.then(user => {
+  document.getElementById('coordinatorAssignmentNotice').hidden = Boolean(user?.coordinator_id);
+});
 const dashboardActiveChangeStatuses = ['coordinator_review', 'approved_documents_required', 'documents_submitted', 'document_verification', 'revision_required'];
 const dashboardChangeLabels = {
   coordinator_review: 'Coordinator Review',
@@ -410,7 +414,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 </script>
-<script src="../assets/js/app.js?v=7b07030fc88f"></script>
+<script src="../assets/js/app.js?v=9c53e98404e5"></script>
 </body>
 </html>
 

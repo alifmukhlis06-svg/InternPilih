@@ -1752,7 +1752,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
       if (field) field.textContent = value === '' ? 'Not recorded' : String(value);
     });
     const coordinatorInput = document.getElementById('coordinatorName');
-    if (coordinatorInput) coordinatorInput.textContent = u.coordinator_name || 'Not assigned';
+    if (coordinatorInput) coordinatorInput.textContent = u.coordinator_name || 'Coordinator assignment pending.';
     const supervisorDetails = document.getElementById('supervisorDetails');
     const supervisorUnassigned = document.getElementById('supervisorUnassigned');
     if (supervisorDetails && supervisorUnassigned) {

@@ -26,3 +26,12 @@ function academicCatalogueData(): array {
     foreach ($aliases as $alias) if (isset($programmes[$alias['programme_code']])) $programmes[$alias['programme_code']]['aliases'][] = $alias['alias'];
     return ['campuses' => array_values($campusOptions), 'faculty_aliases' => $facultyAliases, 'programmes' => array_values($programmes)];
 }
+
+// Used with alias s after checking the signed-in coordinator's ID and campus.
+function studentMappedToCoordinatorSql(): string {
+    return 'EXISTS (SELECT 1 FROM academic_coordinator_mappings m
+        JOIN admins owner ON owner.user_id=m.admin_user_id
+        WHERE m.admin_user_id=s.coordinator_id AND m.programme_code=s.programme_code
+          AND m.campus_name=s.campus AND owner.campus=m.campus_name
+          AND owner.faculty=m.admin_faculty AND owner.programme=m.admin_programme)';
+}

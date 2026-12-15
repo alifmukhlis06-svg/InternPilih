@@ -24,18 +24,33 @@ function registrationRequestFor(array $identity, bool $lock = false): ?array {
     return $stmt->get_result()->fetch_assoc();
 }
 
+const REGISTRATION_FSKM = 'Fakulti Sains Komputer dan Matematik';
+
 function registrationOptions(): array {
-    return academicCatalogueData();
+    $catalogue = academicCatalogueData();
+    $available = [];
+    foreach ($catalogue['programmes'] as &$programme) {
+        if ($programme['faculty'] !== REGISTRATION_FSKM) {
+            $programme['campuses'] = array_values(array_intersect($programme['campuses'], ['Arau']));
+        }
+        foreach ($programme['campuses'] as $campus) $available[$campus] = true;
+    }
+    unset($programme);
+    $catalogue['programmes'] = array_values(array_filter($catalogue['programmes'], fn($p) => !empty($p['campuses'])));
+    $catalogue['campuses'] = array_values(array_filter($catalogue['campuses'], fn($c) => isset($available[$c['name']])));
+    return $catalogue;
 }
 
 function canonicalAcademicSelection(string $level, string $campus, string $faculty, string $programme, string $code): array {
-    $stmt = db()->prepare('SELECT c.name AS campus,p.name AS programme,p.unit_name AS faculty,p.level
-        FROM academic_campuses c CROSS JOIN academic_programmes p
-        WHERE lower(c.name)=lower(?) AND p.code=? LIMIT 1');
-    $stmt->execute([$campus, strtoupper($code)]);
+    $stmt = db()->prepare("SELECT c.name AS campus,p.name AS programme,p.unit_name AS faculty,p.level
+        FROM academic_offerings o
+        JOIN academic_campuses c ON c.name=o.campus_name
+        JOIN academic_programmes p ON p.code=o.programme_code
+        WHERE (c.name='Arau' OR p.unit_name=?) AND lower(c.name)=lower(?) AND p.code=? LIMIT 1");
+    $stmt->execute([REGISTRATION_FSKM, $campus, strtoupper($code)]);
     $row = $stmt->get_result()->fetch_assoc();
     if (!$row || $row['faculty'] !== $faculty || $row['programme'] !== $programme || $row['level'] !== $level) {
-        respondError('Choose a study level, campus, faculty or college, and programme from the UiTM catalogue.', 422, 'invalid_academic_selection');
+        respondError('Choose a programme offered at your selected campus and study level. If it is missing, use Report a missing programme.', 422, 'invalid_academic_selection');
     }
     return [$row['campus'], $row['faculty'], $row['programme'], strtoupper($code)];
 }
@@ -141,16 +156,8 @@ if ($method === 'POST' && $action === 'submit') {
             respondError('This registration request cannot be submitted again.', 409, 'duplicate_request');
         }
         $coordinatorId = coordinatorForProgramme($campus, $faculty, $programme, $programmeCode);
-        if ($coordinatorId !== null) {
-            $canonical = $database->prepare('SELECT campus,faculty,programme FROM admins WHERE user_id=?');
-            $canonical->execute([$coordinatorId]);
-            $academicScope = $canonical->get_result()->fetch_assoc();
-            if ($academicScope) {
-                $campus = $academicScope['campus'];
-                $faculty = $academicScope['faculty'];
-                $programme = $academicScope['programme'];
-            }
-        }
+        // Coordinator scopes may cover several programme codes. Keep the
+        // student's selected academic identity independently of that scope.
         $documentPath = $existing['document_path'] ?? null;
         $documentName = $existing['document_name'] ?? null;
         $documentType = $existing['document_content_type'] ?? null;
@@ -186,10 +193,13 @@ if ($method === 'POST' && $action === 'submit') {
         unset($_SESSION['registration_identity']);
         $user = ['id' => $userId, 'name' => $name, 'email' => $identity['email'], 'phone' => $phone,
             'role' => 'student', 'matric_id' => $identity['matric_id'], 'campus' => $campus,
-            'faculty' => $faculty, 'programme' => $programme, 'study_level' => $studyLevel, 'cgpa' => $cgpa,
+            'faculty' => $faculty, 'programme' => $programme, 'programme_code' => $programmeCode, 'study_level' => $studyLevel, 'cgpa' => $cgpa,
             'coordinator_id' => $coordinatorId];
         establishAuthenticatedSession($user, 'google');
-        respond(['success' => true, 'status' => 'registered', 'user' => $user, 'redirect' => '/student/dashboard.html']);
+        respond(['success' => true, 'status' => 'registered', 'user' => $user,
+            'coordinator_assignment_status' => $coordinatorId === null ? 'pending' : 'assigned',
+            'message' => $coordinatorId === null ? 'Coordinator assignment pending.' : 'Coordinator assigned.',
+            'redirect' => '/student/dashboard.html']);
     } catch (Throwable $error) {
         if ($database->inTransaction()) $database->rollback();
         error_log('InternPilih student registration submission failed: ' . $error->getMessage());
@@ -226,17 +236,14 @@ if ($method === 'POST' && $action === 'claim') {
             $database->rollback();
             respondError('This request is outside your academic scope.', 403, 'unassigned_request');
         }
-        $scope = $database->prepare('SELECT campus,faculty,programme FROM admins WHERE user_id=?');
-        $scope->execute([(int)$coordinator['id']]);
-        $academicScope = $scope->get_result()->fetch_assoc();
         $status = $request['status'] === 'registered' ? 'registered' : 'pending';
         if ($status === 'registered') {
-            $assignStudent = $database->prepare('UPDATE students SET coordinator_id=?,campus=?,faculty=?,programme=? WHERE user_id=? AND coordinator_id IS NULL');
-            $assignStudent->execute([(int)$coordinator['id'],$academicScope['campus'],$academicScope['faculty'],$academicScope['programme'],(int)$request['approved_user_id']]);
+            $assignStudent = $database->prepare('UPDATE students SET coordinator_id=? WHERE user_id=? AND coordinator_id IS NULL');
+            $assignStudent->execute([(int)$coordinator['id'],(int)$request['approved_user_id']]);
             if ($assignStudent->affected_rows !== 1) throw new RuntimeException('Student assignment could not be saved.');
         }
-        $update = $database->prepare('UPDATE student_registration_requests SET coordinator_id=?,campus=?,faculty=?,programme=?,status=?,updated_at=now() WHERE id=?');
-        $update->execute([(int)$coordinator['id'],$academicScope['campus'],$academicScope['faculty'],$academicScope['programme'],$status,$id]);
+        $update = $database->prepare('UPDATE student_registration_requests SET coordinator_id=?,status=?,updated_at=now() WHERE id=?');
+        $update->execute([(int)$coordinator['id'],$status,$id]);
         $database->commit();
         respond(['success' => true, 'status' => $status]);
     } catch (Throwable $error) {
@@ -252,8 +259,9 @@ if ($method === 'GET' && $action === 'students') {
         JOIN admins a ON a.user_id=?
         WHERE s.coordinator_id=a.user_id AND u.role='student'
           AND lower(btrim(s.campus))=lower(btrim(a.campus))
-          AND lower(btrim(s.faculty))=lower(btrim(a.faculty))
-          AND lower(btrim(s.programme))=lower(btrim(a.programme))
+          AND ((lower(btrim(s.faculty))=lower(btrim(a.faculty))
+            AND lower(btrim(s.programme))=lower(btrim(a.programme)))
+            OR " . studentMappedToCoordinatorSql() . ")
         ORDER BY u.name");
     $stmt->execute([(int)$coordinator['id']]);
     respond(['students' => $stmt->get_result()->fetch_all()]);

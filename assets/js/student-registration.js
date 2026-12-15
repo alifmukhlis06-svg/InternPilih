@@ -86,6 +86,7 @@
     $('refresh-status').hidden=true;
   }
   async function initialize(){
+    if(page==='form')$('registration-message').textContent='Loading programme catalogue...';
     try{
       const data=await request('status');
       if(page==='status'){showStatus(data);return;}
@@ -107,26 +108,24 @@
       const clearFaculty=()=>{facultyName='';facultyPicker.clear();$('faculty').disabled=true;clearProgramme();};
       const clearCampus=()=>{campusName='';campusPicker.clear();$('campus').disabled=true;clearFaculty();};
       const campusPicker=searchablePicker('campus',
-        ()=>catalogue.campuses.map(entry=>({value:entry.name||entry,label:entry.name||entry,search:[entry.name||entry,...(entry.aliases||[])].join(' ')})),
+        ()=>catalogue.campuses.filter(entry=>programmes.some(p=>matchingLevel(p)&&p.campuses.includes(entry.name||entry))).map(entry=>({value:entry.name||entry,label:entry.name||entry,search:[entry.name||entry,...(entry.aliases||[])].join(' ')})),
         item=>{if(campusName!==item.value){campusName=item.value;clearFaculty();$('faculty').disabled=false;$('faculty').placeholder='Search faculty or college';}},
         ()=>{campusName='';clearFaculty();});
       const facultyPicker=searchablePicker('faculty',
-        ()=>[...new Set(programmes.filter(matchingLevel).map(p=>p.faculty))]
-          .sort((a,b)=>Number(programmes.some(p=>matchingLevel(p)&&p.faculty===b&&verifiedAtCampus(p)))-Number(programmes.some(p=>matchingLevel(p)&&p.faculty===a&&verifiedAtCampus(p)))||a.localeCompare(b))
+        ()=>[...new Set(programmes.filter(p=>matchingLevel(p)&&verifiedAtCampus(p)).map(p=>p.faculty))]
+          .sort((a,b)=>a.localeCompare(b))
           .map(name=>({value:name,label:name,search:name+' '+(catalogue.faculty_aliases?.[name]||[]).join(' ')})),
         item=>{if(facultyName!==item.value){facultyName=item.value;clearProgramme();$('programme').disabled=false;$('programme').placeholder='Search code or programme name';}},
         ()=>{facultyName='';clearProgramme();});
       const programmePicker=searchablePicker('programme',
-        ()=>programmes.filter(p=>matchingLevel(p)&&p.faculty===facultyName).sort((a,b)=>Number(verifiedAtCampus(b))-Number(verifiedAtCampus(a))||a.code.localeCompare(b.code)).map(p=>({
-          value:p,label:p.code+' — '+(p.display_name||p.name)+(verifiedAtCampus(p)?'':' (campus offering unverified)'),
+        ()=>programmes.filter(p=>matchingLevel(p)&&verifiedAtCampus(p)&&p.faculty===facultyName).sort((a,b)=>a.code.localeCompare(b.code)).map(p=>({
+          value:p,label:p.code+' — '+(p.display_name||p.name),
           search:[p.code,p.name,p.display_name,...(p.aliases||[])].join(' ')
         })),
         item=>{
           $('programme-name').value=item.value.name;
           $('programme-code').value=item.value.code;
-          $('academic-note').textContent=!verifiedAtCampus(item.value)
-            ? 'Campus offering unverified. Confirm that this programme is offered at your selected campus; your academic details are self-reported.'
-            : '';
+          $('academic-note').textContent='';
         },
         ()=>{$('programme-name').value='';$('programme-code').value='';$('academic-note').textContent='';});
       document.querySelectorAll('[name="study_level"]').forEach(radio=>radio.addEventListener('change',()=>{
@@ -137,12 +136,12 @@
         $('legal-name').value=r.legal_name;$('phone').value=r.phone;
         const savedLevel=r.study_level||programmes.find(p=>p.code===r.programme_code)?.level||'';
         if(savedLevel){const radio=document.querySelector(`[name="study_level"][value="${savedLevel}"]`);if(radio){radio.checked=true;radio.dispatchEvent(new Event('change'));}}
-        if(catalogue.campuses.some(entry=>(entry.name||entry)===r.campus)){
+        if(catalogue.campuses.some(entry=>(entry.name||entry)===r.campus)&&programmes.some(p=>matchingLevel(p)&&p.campuses.includes(r.campus))){
           campusPicker.select({value:r.campus,label:r.campus});
-          if(programmes.some(p=>p.faculty===r.faculty&&matchingLevel(p))){
+          if(programmes.some(p=>p.faculty===r.faculty&&matchingLevel(p)&&verifiedAtCampus(p))){
             facultyPicker.select({value:r.faculty,label:r.faculty});
-            const saved=programmes.find(p=>p.code===r.programme_code&&matchingLevel(p))
-              ||programmes.find(p=>p.name===r.programme&&p.faculty===r.faculty&&matchingLevel(p));
+            const saved=programmes.find(p=>p.code===r.programme_code&&p.faculty===r.faculty&&matchingLevel(p)&&verifiedAtCampus(p))
+              ||programmes.find(p=>p.name===r.programme&&p.faculty===r.faculty&&matchingLevel(p)&&verifiedAtCampus(p));
             if(saved)programmePicker.select({value:saved,label:saved.code+' — '+(saved.display_name||saved.name)});
           }
         }
@@ -158,6 +157,8 @@
           location.replace(window.InternPilihGoogleAuth.appPath(result.redirect||'/student/dashboard.html'));
         }catch(error){$('registration-message').textContent=error.message;button.disabled=false;}
       });
+      $('registration-fields').disabled=false;
+      $('registration-message').textContent='';
     }catch(error){if(page==='form')$('registration-message').textContent=error.message;else $('status-copy').textContent=error.message;}
   }
   $('refresh-status')?.addEventListener('click',()=>request('status').then(showStatus).catch(error=>{$('status-copy').textContent=error.message;}));
