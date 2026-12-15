@@ -7,10 +7,45 @@
 <link rel="stylesheet" href="../assets/css/style.css?v=70663730cc6e">
 <script src="../assets/js/auth-gate.js?v=f0abc8d73d10"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  .company-combobox{position:relative;min-width:0}
+  .company-combobox.open{z-index:40}
+  .company-combobox-trigger{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:var(--control-height);padding:11px 13px;border:1px solid var(--glass-border);border-radius:var(--radius-control);background:rgba(255,255,255,.68);box-shadow:inset 0 1px 0 rgba(255,255,255,.72);color:var(--text);font:500 14px 'Inter',sans-serif;text-align:left;cursor:pointer;transition:var(--transition)}
+  .company-combobox-trigger:hover{border-color:rgba(109,40,217,.42);background:rgba(255,255,255,.82)}
+  .company-combobox-trigger:focus-visible,.company-combobox.open .company-combobox-trigger{outline:none;border-color:var(--brand);box-shadow:var(--focus-ring);background:rgba(255,255,255,.9)}
+  .company-combobox-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .company-combobox-value.placeholder{color:var(--text2)}
+  .company-combobox-chevron{color:var(--text2);font-size:11px;transition:transform .18s ease}
+  .company-combobox.open .company-combobox-chevron{transform:rotate(180deg)}
+  .company-combobox-menu{position:absolute;z-index:1000;top:calc(100% + 7px);left:0;width:max(100%,300px);max-width:min(440px,calc(100vw - 32px));padding:8px;border:1px solid var(--glass-border);border-radius:14px;background:rgba(251,249,255,.98);box-shadow:0 18px 45px rgba(38,18,69,.22);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);display:none}
+  .company-combobox.open .company-combobox-menu{display:block}
+  .company-combobox-search-wrap{position:relative;margin-bottom:6px}
+  .company-combobox-search-wrap i{position:absolute;top:50%;left:11px;transform:translateY(-50%);color:var(--text2);font-size:11px;pointer-events:none}
+  .company-combobox-search{width:100%;min-height:40px;padding:8px 10px 8px 30px;border:1px solid var(--glass-border);border-radius:10px;background:rgba(255,255,255,.72);color:var(--text);font:500 13px 'Inter',sans-serif;outline:none}
+  .company-combobox-search:focus{border-color:var(--brand);box-shadow:var(--focus-ring)}
+  .company-combobox-options{max-height:min(260px,38vh);margin:0;padding:0;overflow-y:auto;overscroll-behavior:contain;list-style:none;scrollbar-width:thin}
+  .company-combobox-option{display:flex;align-items:center;min-height:42px;margin:2px 0;padding:9px 11px;border-radius:9px;color:var(--text);font-size:13px;line-height:1.35;cursor:pointer;overflow-wrap:anywhere;word-break:break-word}
+  .company-combobox-option:hover,.company-combobox-option.active{background:var(--brand-soft);color:var(--brand)}
+  .company-combobox-option[aria-selected="true"]{background:rgba(109,40,217,.14);color:var(--brand);font-weight:750}
+  .company-combobox-empty{padding:15px 11px;color:var(--text2);font-size:12px;text-align:center}
+  .company-combobox-manual{display:flex;width:100%;min-height:42px;margin-top:6px;padding:10px 11px;border:0;border-top:1px solid var(--border);border-radius:0 0 9px 9px;background:transparent;color:var(--brand);font:750 13px 'Inter',sans-serif;text-align:left;cursor:pointer}
+  .company-combobox-manual:hover,.company-combobox-manual:focus-visible{outline:none;background:var(--brand-soft);box-shadow:var(--focus-ring)}
+  .manual-company-entry{display:none;margin-top:10px}
+  .manual-company-entry.open{display:grid;gap:8px}
+  .manual-company-actions{display:flex;justify-content:flex-start}
+  .manual-company-actions .btn{min-height:36px;padding:8px 11px}
+  html[data-theme="dark"] .company-combobox-trigger{background:rgba(24,17,37,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  html[data-theme="dark"] .company-combobox-trigger:hover,html[data-theme="dark"] .company-combobox.open .company-combobox-trigger{background:rgba(35,24,55,.92)}
+  html[data-theme="dark"] .company-combobox-menu{background:rgba(20,14,31,.98);box-shadow:0 18px 45px rgba(0,0,0,.48)}
+  html[data-theme="dark"] .company-combobox-search{background:rgba(35,24,55,.84)}
+  @media(max-width:600px){.company-combobox-menu{position:fixed;z-index:1000;top:auto;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));left:16px;width:auto;max-width:none;max-height:min(70dvh,540px)}.company-combobox-options{max-height:min(48dvh,350px)}.company-combobox-option,.company-combobox-manual{min-height:44px}}
+</style>
+<link rel="stylesheet" href="../assets/css/brand.css?v=20261215">
+<link rel="icon" type="image/svg+xml" href="../assets/images/internpilih-mark.svg">
 </head>
 <body>
 <div class="sidebar-overlay" id="sidebarOverlay"></div><div class="sidebar" id="sidebar">
-  <div class="sidebar-brand"><div class="sidebar-logo"><div class="icon"><i class="fas fa-graduation-cap"></i></div><div><div class="strong-meta">InternPilih</div><div class="meta-text">Student Portal</div></div></div></div>
+  <div class="sidebar-brand"><div class="sidebar-logo"><div class="icon"><img class="internpilih-mark" src="../assets/images/internpilih-mark.svg" alt="" width="44" height="49"></div><div><div class="strong-meta">InternPilih</div><div class="meta-text">Student Portal</div></div></div></div>
   <nav>
     <div class="nav-section">Main</div>
     <a class="nav-item" href="dashboard.html"><span class="nav-icon"><i class="fas fa-home"></i></span>Dashboard</a>
@@ -43,20 +78,35 @@
 
   <div class="content fade-in">
     <div style="max-width:760px;">
-      <div class="alert alert-info"><i class="fas fa-info-circle"></i>Record every internship offer you receive. The system will notify the coordinator and monitor your decision timeline.</div>
+      <div class="alert alert-info"><i class="fas fa-info-circle"></i>Record the exact role on an offer you have already received, even if it is outside your programme or has no listing here. Recording an offer does not verify the placement. After accepting it, upload the offer letter and required documents so your coordinator can review the actual duties.</div>
 
       <div class="panel">
         <div class="panel-header"><h3><i class="fas fa-building" style="color:var(--blue3);margin-right:8px;"></i>Company Information</h3></div>
         <div class="panel-body">
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label" id="recordCompanyLabel" for="companyId">Company Name *</label>
-              <select class="form-control" id="companyId" onchange="autoFillCompany()">
-                <option value="">Select company...</option>
-                <option value="6">KPJ Healthcare IT</option>
-                <option value="__manual__">Company not listed - enter manually</option>
-              </select>
-              <input type="text" class="form-control" id="manualCompanyName" aria-labelledby="recordCompanyLabel" placeholder="Enter company name" style="display:none;margin-top:10px;">
+              <label class="form-label" id="recordCompanyLabel" for="companyPickerButton">Company Name *</label>
+              <div class="company-combobox" id="companyPicker">
+                <button class="company-combobox-trigger" id="companyPickerButton" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="companyOptions" aria-labelledby="recordCompanyLabel companyPickerValue">
+                  <span class="company-combobox-value placeholder" id="companyPickerValue">Select or search company...</span>
+                  <i class="fas fa-chevron-down company-combobox-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="company-combobox-menu" id="companyPickerMenu">
+                  <div class="company-combobox-search-wrap">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input class="company-combobox-search" id="companySearch" type="search" placeholder="Select or search company..." autocomplete="off" aria-label="Select or search company" aria-controls="companyOptions">
+                  </div>
+                  <ul class="company-combobox-options" id="companyOptions" role="listbox" aria-label="Companies"></ul>
+                  <button class="company-combobox-manual" id="manualCompanyOption" type="button">+ Enter Company Manually</button>
+                </div>
+                <input type="hidden" id="companyId" value="">
+              </div>
+              <div class="manual-company-entry" id="manualCompanyEntry">
+                <input type="text" class="form-control" id="manualCompanyName" aria-labelledby="recordCompanyLabel" placeholder="Enter company name" maxlength="150" autocomplete="organization">
+                <div class="manual-company-actions">
+                  <button class="btn btn-outline" id="selectExistingCompany" type="button"><i class="fas fa-arrow-left" aria-hidden="true"></i> Select Existing Company</button>
+                </div>
+              </div>
             </div>
             <div class="form-group">
               <label class="form-label" for="industry">Industry *</label>
@@ -179,7 +229,7 @@
     <div class="modal-body" style="text-align:center;padding:40px;">
       <div class="success-mark"><i class="fas fa-check"></i></div>
       <h3 style="font-size:18px;font-weight:700;margin-bottom:8px;">Offer Recorded!</h3>
-      <p style="font-size:13px;color:var(--text2);margin-bottom:24px;">Your internship offer has been successfully recorded and submitted to your coordinator for review.</p>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:24px;">Your offer is recorded with its response pending. Placement verification is not submitted yet. If you accept the offer, upload the required documents for coordinator review.</p>
       <div style="display:flex;gap:10px;justify-content:center;">
         <a href="offers.html" class="btn btn-primary">View My Offers</a>
         <button class="btn btn-outline" onclick="startAnotherOffer()">Add Another</button>
@@ -201,90 +251,11 @@ function clearFile(){
 }
 let companiesList = [];
 
-async function loadCompanies() {
-  try {
-    const res = await fetch('../api/companies.php');
-    const payload = await res.json().catch(() => ({}));
-    if (!res.ok || !Array.isArray(payload)) throw new Error(payload.error || 'Unable to load companies.');
-    companiesList = payload;
-
-    const select = document.getElementById('companyId');
-    select.innerHTML = '<option value="">Select company...</option>';
-    companiesList.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c.id;
-      opt.textContent = c.name;
-      select.appendChild(opt);
-    });
-  } catch (err) {
-    document.documentElement.setAttribute('data-load-error', '');
-  }
-}
-
-function autoFillCompany() {
-  const select = document.getElementById('companyId');
-  const cid = parseInt(select.value);
-  if (!cid) {
-    document.getElementById('industry').value = '';
-    document.getElementById('companyEmail').value = '';
-    document.getElementById('companyPhone').value = '';
-    document.getElementById('companyLocation').value = '';
-    document.getElementById('allowance').value = '';
-    document.getElementById('workMode').value = '';
-    document.getElementById('duration').value = '';
-    return;
-  }
-
-  const c = companiesList.find(item => item.id === cid);
-  if (c) {
-    document.getElementById('industry').value = c.industry || '';
-    document.getElementById('companyEmail').value = c.hr_email || '';
-    document.getElementById('companyPhone').value = ''; // Phone not in schema
-    document.getElementById('companyLocation').value = c.location || '';
-    document.getElementById('allowance').value = c.allowance || '';
-    document.getElementById('workMode').value = c.work_mode || '';
-    document.getElementById('duration').value = '6 Months'; // Default duration
-  }
-}
-
-async function submitOffer() {
-  const cid = document.getElementById('companyId').value;
-  const position = document.getElementById('position').value.trim();
-  const offerDate = document.getElementById('offerDate').value;
-  const deadline = document.getElementById('deadline').value;
-  const startDate = document.getElementById('startDate').value;
-
-  if (!cid || !position || !offerDate || !deadline) {
-    alert('Please fill in Company Name, Position, Offer Date, and Response Deadline.');
-    return;
-  }
-
-  try {
-    const res = await fetch('../api/offers.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        company_id: parseInt(cid),
-        position: position,
-        offer_date: offerDate,
-        deadline: deadline,
-        internship_start_date: startDate
-      })
-    });
-    const data = await res.json();
-    if (!res.ok || data.error) throw new Error(data.error || 'Failed to submit offer record.');
-
-    document.getElementById('successModal').classList.add('open');
-  } catch (err) {
-    alert(err.message);
-  }
-}
-
 const offerDraftFields = ['companyId','manualCompanyName','position','offerDate','deadline','offerSource','notes'];
 async function saveDraft() {
   try {
     const fields = Object.fromEntries(offerDraftFields.map(id => [id, document.getElementById(id).value]));
-    if (fields.companyId === '__manual__') fields.manual = Object.fromEntries(['industry','companyEmail','companyLocation','allowance','workMode'].map(id => [id,document.getElementById(id).value]));
+    if (fields.companyId === '__manual__') fields.manual = Object.fromEntries(['industry','companyEmail','companyPhone','companyLocation','allowance','workMode'].map(id => [id,document.getElementById(id).value]));
     await window.internPilihDraft.save('record-offer', fields);
     showToast('Draft saved in this browser tab. It is not an offer submission.');
   } catch (_) { showToast('Draft could not be saved in this browser. Keep this page open or copy your notes.', 'error'); }
@@ -293,11 +264,10 @@ async function restoreOfferDraft() {
   try {
     const draft = await window.internPilihDraft.read('record-offer');
     if (!draft || typeof draft !== 'object' || Array.isArray(draft)) return;
-    const company = document.getElementById('companyId');
-    company.value = [...company.options].some(option => option.value === draft.companyId) ? draft.companyId : '';
-    autoFillCompany();
+    if (draft.companyId === '__manual__') enterManualCompany(false);
+    else selectCompany(draft.companyId || '', false);
     offerDraftFields.filter(id => id !== 'companyId').forEach(id => { if (typeof draft[id] === 'string') document.getElementById(id).value = draft[id]; });
-    if (company.value === '__manual__' && draft.manual) ['industry','companyEmail','companyLocation','allowance','workMode'].forEach(id => { if (typeof draft.manual[id] === 'string') document.getElementById(id).value = draft.manual[id]; });
+    if (draft.companyId === '__manual__' && draft.manual) ['industry','companyEmail','companyPhone','companyLocation','allowance','workMode'].forEach(id => { if (typeof draft.manual[id] === 'string') document.getElementById(id).value = draft.manual[id]; });
     showToast('Draft restored. Review company details and dates before submitting.', 'info');
   } catch (_) { showToast('This browser draft could not be restored. No offer was submitted.', 'error'); }
 }
@@ -307,13 +277,13 @@ function localDateValue(date) {
 function startAnotherOffer() {
   document.getElementById('successModal').classList.remove('open');
   ['position','notes','manualCompanyName'].forEach(id => { document.getElementById(id).value = ''; });
-  document.getElementById('companyId').value = ''; autoFillCompany();
+  selectCompany('', false);
   document.getElementById('offerSource').selectedIndex = 0;
   document.getElementById('offerDate').value = localDateValue(new Date());
   const deadline = new Date(); deadline.setDate(deadline.getDate() + 14);
   document.getElementById('deadline').value = localDateValue(deadline);
   clearFile();
-  document.getElementById('companyId').focus();
+  document.getElementById('companyPickerButton').focus();
 }
 
 // Initialise defaults
@@ -338,94 +308,204 @@ async function loadRecordCompanies() {
     companiesList = [];
     window.showInternPilihReadError(err.message, loadRecordCompanies, true);
   }
-  const select = document.getElementById('companyId');
-  select.innerHTML = '<option value="">Select company...</option><option value="__manual__">Company not listed - enter manually</option>';
-  companiesList.forEach(c => {
-    const opt = document.createElement('option');
-    opt.value = c.id;
-    opt.textContent = c.name;
-    select.appendChild(opt);
-  });
-  if ([...select.options].some(option => option.value === selected)) select.value = selected;
+  renderCompanyOptions('');
+  if (selected === '__manual__') enterManualCompany(false);
+  else if (companiesList.some(company => String(company.id) === String(selected))) selectCompany(selected, false);
+  else selectCompany('', false);
 }
-document.addEventListener('DOMContentLoaded', async function () { await loadRecordCompanies(); await restoreOfferDraft(); });
+
+function companyKey(value) {
+  return String(value || '').trim().toLocaleLowerCase();
+}
 
 function setCompanyFieldsEditable(editable) {
-  ['industry', 'companyEmail', 'companyLocation', 'allowance', 'workMode'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.readOnly = !editable;
+  ['industry', 'companyEmail', 'companyPhone', 'companyLocation', 'allowance', 'workMode'].forEach(id => {
+    document.getElementById(id).readOnly = !editable;
   });
 }
 
-window.autoFillCompany = function () {
-  const select = document.getElementById('companyId');
-  const manual = select.value === '__manual__';
-  document.getElementById('manualCompanyName').style.display = manual ? 'block' : 'none';
-  setCompanyFieldsEditable(manual);
+function clearCompanyFields() {
+  ['industry', 'companyEmail', 'companyPhone', 'companyLocation', 'allowance', 'workMode', 'duration'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+}
 
-  if (manual) {
-    document.getElementById('manualCompanyName').focus();
-    document.getElementById('industry').value = '';
-    document.getElementById('companyEmail').value = '';
-    document.getElementById('companyPhone').value = '';
-    document.getElementById('companyLocation').value = '';
-    document.getElementById('allowance').value = '';
-    document.getElementById('workMode').value = 'On-site';
-    document.getElementById('duration').value = '6 Months';
+function closeCompanyPicker(returnFocus = false) {
+  const picker = document.getElementById('companyPicker');
+  picker.classList.remove('open');
+  document.getElementById('companyPickerButton').setAttribute('aria-expanded', 'false');
+  document.getElementById('companySearch').removeAttribute('aria-activedescendant');
+  if (returnFocus) document.getElementById('companyPickerButton').focus();
+}
+
+function openCompanyPicker() {
+  const picker = document.getElementById('companyPicker');
+  picker.classList.add('open');
+  document.getElementById('companyPickerButton').setAttribute('aria-expanded', 'true');
+  const search = document.getElementById('companySearch');
+  search.value = '';
+  renderCompanyOptions('');
+  requestAnimationFrame(() => search.focus());
+}
+
+let visibleCompanies = [];
+let activeCompanyIndex = -1;
+
+function updateActiveCompany(scroll = true) {
+  const search = document.getElementById('companySearch');
+  const options = [...document.querySelectorAll('#companyOptions [role="option"]')];
+  options.forEach((option, index) => option.classList.toggle('active', index === activeCompanyIndex));
+  const active = options[activeCompanyIndex];
+  if (!active) {
+    search.removeAttribute('aria-activedescendant');
+    return;
+  }
+  search.setAttribute('aria-activedescendant', active.id);
+  if (scroll) active.scrollIntoView({ block: 'nearest' });
+}
+
+function renderCompanyOptions(query = '') {
+  const needle = companyKey(query);
+  const selected = document.getElementById('companyId').value;
+  visibleCompanies = companiesList.filter(company => !needle || companyKey(company.name).includes(needle));
+  activeCompanyIndex = visibleCompanies.findIndex(company => String(company.id) === String(selected));
+  if (activeCompanyIndex < 0) activeCompanyIndex = visibleCompanies.length ? 0 : -1;
+
+  const list = document.getElementById('companyOptions');
+  list.innerHTML = '';
+  if (!visibleCompanies.length) {
+    const empty = document.createElement('li');
+    empty.className = 'company-combobox-empty';
+    empty.setAttribute('role', 'status');
+    empty.textContent = 'No matching companies found';
+    list.appendChild(empty);
+    updateActiveCompany(false);
     return;
   }
 
-  const cid = Number(select.value);
-  const c = companiesList.find(item => Number(item.id) === cid);
+  visibleCompanies.forEach((company, index) => {
+    const option = document.createElement('li');
+    option.id = `companyOption${index}`;
+    option.className = `company-combobox-option${index === activeCompanyIndex ? ' active' : ''}`;
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', String(String(company.id) === String(selected)));
+    option.textContent = company.name;
+    option.addEventListener('pointerdown', event => event.preventDefault());
+    option.addEventListener('click', () => selectCompany(company.id));
+    list.appendChild(option);
+  });
+  updateActiveCompany(false);
+}
+
+function selectCompany(companyId, returnFocus = true) {
+  const id = String(companyId || '');
+  const company = companiesList.find(item => String(item.id) === id);
+  document.getElementById('companyId').value = company ? id : '';
+  document.getElementById('manualCompanyEntry').classList.remove('open');
   document.getElementById('manualCompanyName').value = '';
+  setCompanyFieldsEditable(false);
+  clearCompanyFields();
 
-  if (!c) {
-    document.getElementById('industry').value = '';
-    document.getElementById('companyEmail').value = '';
+  const label = document.getElementById('companyPickerValue');
+  label.textContent = company ? company.name : 'Select or search company...';
+  label.classList.toggle('placeholder', !company);
+  if (company) {
+    document.getElementById('industry').value = company.industry || '';
+    document.getElementById('companyEmail').value = company.hr_email || '';
     document.getElementById('companyPhone').value = '';
-    document.getElementById('companyLocation').value = '';
-    document.getElementById('allowance').value = '';
-    document.getElementById('workMode').value = '';
-    document.getElementById('duration').value = '';
-    return;
+    document.getElementById('companyLocation').value = company.location || '';
+    document.getElementById('allowance').value = company.allowance || '';
+    document.getElementById('workMode').value = company.work_mode || '';
+    document.getElementById('duration').value = '6 Months';
   }
+  closeCompanyPicker(returnFocus);
+  renderCompanyOptions(document.getElementById('companySearch').value);
+}
 
-  document.getElementById('industry').value = c.industry || '';
-  document.getElementById('companyEmail').value = c.hr_email || '';
-  document.getElementById('companyPhone').value = '';
-  document.getElementById('companyLocation').value = c.location || '';
-  document.getElementById('allowance').value = c.allowance || '';
-  document.getElementById('workMode').value = c.work_mode || '';
+function enterManualCompany(focusName = true) {
+  document.getElementById('companyId').value = '__manual__';
+  const label = document.getElementById('companyPickerValue');
+  label.textContent = 'Enter Company Manually';
+  label.classList.remove('placeholder');
+  clearCompanyFields();
+  document.getElementById('workMode').value = 'On-site';
   document.getElementById('duration').value = '6 Months';
-};
+  setCompanyFieldsEditable(true);
+  document.getElementById('manualCompanyEntry').classList.add('open');
+  closeCompanyPicker(false);
+  if (focusName) document.getElementById('manualCompanyName').focus();
+}
+
+function moveActiveCompany(change) {
+  if (!visibleCompanies.length) return;
+  activeCompanyIndex = Math.max(0, Math.min(visibleCompanies.length - 1, activeCompanyIndex + change));
+  updateActiveCompany();
+}
+
+function bindCompanyPicker() {
+  const picker = document.getElementById('companyPicker');
+  const button = document.getElementById('companyPickerButton');
+  const search = document.getElementById('companySearch');
+  button.addEventListener('click', () => picker.classList.contains('open') ? closeCompanyPicker(false) : openCompanyPicker());
+  button.addEventListener('keydown', event => {
+    if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+      event.preventDefault();
+      openCompanyPicker();
+    } else if (event.key === 'Escape') closeCompanyPicker(false);
+  });
+  search.addEventListener('input', () => renderCompanyOptions(search.value));
+  search.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      moveActiveCompany(1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      moveActiveCompany(-1);
+    } else if (event.key === 'Enter' && activeCompanyIndex >= 0) {
+      event.preventDefault();
+      selectCompany(visibleCompanies[activeCompanyIndex].id);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closeCompanyPicker(true);
+    }
+  });
+  document.getElementById('manualCompanyOption').addEventListener('click', () => enterManualCompany());
+  document.getElementById('selectExistingCompany').addEventListener('click', () => {
+    selectCompany('', false);
+    openCompanyPicker();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!picker.contains(event.target)) closeCompanyPicker(false);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', async function () {
+  bindCompanyPicker();
+  await loadRecordCompanies();
+  await restoreOfferDraft();
+});
 
 async function ensureCompanyId() {
   const selected = document.getElementById('companyId').value;
   if (selected && selected !== '__manual__') return Number(selected);
 
-  const allowedModes = ['On-site', 'Hybrid', 'Remote'];
-  const mode = document.getElementById('workMode').value.trim();
-  const payload = {
-    name: document.getElementById('manualCompanyName').value.trim(),
-    industry: document.getElementById('industry').value.trim(),
-    location: document.getElementById('companyLocation').value.trim(),
-    allowance: Number(document.getElementById('allowance').value || 0),
-    work_mode: allowedModes.includes(mode) ? mode : 'On-site',
-    hr_email: document.getElementById('companyEmail').value.trim()
-  };
-
-  if (!payload.name || !payload.industry || !payload.location) {
-    throw new Error('Please enter Company Name, Industry, and Location for the new company.');
+  const name = document.getElementById('manualCompanyName').value.trim();
+  const industry = document.getElementById('industry').value.trim();
+  const email = document.getElementById('companyEmail').value.trim();
+  const location = document.getElementById('companyLocation').value.trim();
+  if (!name || !industry || !email || !location) {
+    throw new Error('Please enter Company Name, Industry, Company Email, and Location.');
+  }
+  if (!document.getElementById('companyEmail').checkValidity()) {
+    throw new Error('Enter a valid Company Email.');
   }
 
-  const res = await fetch('../api/companies.php', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.error) throw new Error(data.error || 'Could not save company');
-  return Number(data.id);
+  const existing = companiesList.find(company => companyKey(company.name) === companyKey(name));
+  if (existing) {
+    selectCompany(existing.id, false);
+    return Number(existing.id);
+  }
+  throw new Error('This company is not yet approved. Ask your coordinator to add or approve it, then select it from the company list. Your manual details have not created a company record.');
 }
 
 let offerSubmissionPending = false;

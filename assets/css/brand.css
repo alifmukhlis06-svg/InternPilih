@@ -1,0 +1,5 @@
+/* The brand asset owns its colours; surrounding wordmarks remain live text. */
+.internpilih-mark{display:block;width:auto;height:100%;max-width:100%;object-fit:contain;flex-shrink:0}
+.sidebar-logo .icon,.login-logo .logo-icon,.nav-logo .logo-box{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.registration-brand{display:flex;align-items:center;gap:10px}
+.registration-brand .internpilih-mark{width:32px;height:36px}

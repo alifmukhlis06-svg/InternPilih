@@ -1574,6 +1574,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
               <div>
                 <p style="font-weight:700;font-size:14px;">${esc(String(d.doc_type || '').replace(/_/g, ' '))}</p>
                 <p style="font-size:12px;color:var(--text2);">Uploaded by: <strong style="color:var(--text);">${esc(d.student_name)} (${esc(d.matric_id || '-')})</strong> - ${esc(d.company_name || 'No placement')}</p>
+                ${d.position ? `<p style="font-size:12px;color:var(--text2);">Recorded role: ${esc(d.position)}</p>` : ''}
                 <p style="font-size:12px;color:var(--text2);">Submitted: ${fmtDate(String(d.uploaded_at || '').slice(0, 10))} - ${esc(d.file_name)}</p>
                 ${d.reject_reason ? `<p style="font-size:12px;color:var(--red);">${esc(d.reject_reason)}</p>` : ''}
               </div>

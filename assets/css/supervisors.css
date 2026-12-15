@@ -1,0 +1,32 @@
+.supervisor-heading,.supervisor-controls,.supervisor-actions,.supervisor-dialog-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.supervisor-heading{justify-content:space-between;margin-bottom:18px}
+.supervisor-stat{color:var(--text2);font-size:13px;line-height:1.6}
+.supervisor-heading .supervisor-stat{flex:1;min-width:220px}
+.supervisor-tabs{width:100%;max-width:none;overflow-x:auto}
+.supervisor-tabs .tab-btn{white-space:nowrap}
+.supervisor-panel{padding:22px;min-width:0}
+.supervisor-panel[hidden],.supervisor-empty[hidden]{display:none}
+.supervisor-panel h2,.supervisor-dialog h2{font-size:17px;margin:0 0 12px}
+.supervisor-controls{align-items:end;margin:18px 0}
+.supervisor-controls label,.supervisor-form label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.supervisor-controls label:first-child{flex:1;max-width:420px}
+.supervisor-controls select{min-width:150px}
+.supervisor-actions{margin:12px 0 18px}
+.supervisor-table{width:100%;min-width:620px}
+.supervisor-table th:first-child{width:44px}
+.supervisor-table input[type=checkbox]{width:17px;height:17px}
+.supervisor-empty{padding:18px;border:1px dashed var(--border);border-radius:12px;margin:16px 0}
+.supervisor-empty p{margin-bottom:12px;color:var(--text2)}
+.supervisor-stack{display:grid;gap:12px;margin-top:18px}
+.supervisor-item{padding:16px;border:1px solid var(--border);border-radius:12px}
+.supervisor-item p,.supervisor-history{font-size:13px;color:var(--text2);overflow-wrap:anywhere;line-height:1.6;margin:6px 0}
+.supervisor-history{padding:12px 0;border-bottom:1px solid var(--border)}
+.supervisor-dialog{width:min(480px,calc(100% - 28px));max-height:calc(100dvh - 40px);overflow:auto;margin:auto;padding:24px;border:1px solid var(--border);border-radius:var(--radius,16px);background:var(--bg2);color:var(--text)}
+.supervisor-dialog::backdrop{background:rgba(15,10,30,.55)}
+.supervisor-dialog-heading{justify-content:space-between;margin-bottom:14px}
+.supervisor-dialog-heading h2{margin:0}
+.supervisor-form{display:grid;gap:14px}
+.supervisor-form .supervisor-checkbox{display:flex;align-items:start;font-weight:400;line-height:1.5}
+.supervisor-form [role=alert]:empty,#supervisor-message:empty{display:none}
+.supervisor-form [role=alert]{font-size:13px;color:var(--red)}
+@media(max-width:600px){.supervisor-panel{padding:16px}.supervisor-controls label:first-child{max-width:none;min-width:100%}.supervisor-actions .btn{flex:1}.supervisor-tabs .tab-btn{font-size:12px}.supervisor-dialog{padding:18px}}

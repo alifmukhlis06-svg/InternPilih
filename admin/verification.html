@@ -7,10 +7,12 @@
 <link rel="stylesheet" href="../assets/css/style.css?v=70663730cc6e">
 <script src="../assets/js/auth-gate.js?v=f0abc8d73d10"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="../assets/css/brand.css?v=20261215">
+<link rel="icon" type="image/svg+xml" href="../assets/images/internpilih-mark.svg">
 </head>
 <body>
 <div class="sidebar-overlay" id="sidebarOverlay"></div><div class="sidebar" id="sidebar">
-  <div class="sidebar-brand"><div class="sidebar-logo"><div class="icon"><i class="fas fa-shield-alt"></i></div><div><div style="font-size:14px;font-weight:800;color:var(--text);">InternPilih</div><div style="font-size:10px;color:var(--text2);">Coordinator Panel</div></div></div></div>
+  <div class="sidebar-brand"><div class="sidebar-logo"><div class="icon"><img class="internpilih-mark" src="../assets/images/internpilih-mark.svg" alt="" width="44" height="49"></div><div><div style="font-size:14px;font-weight:800;color:var(--text);">InternPilih</div><div style="font-size:10px;color:var(--text2);">Coordinator Panel</div></div></div></div>
   <nav>
     <div class="nav-section">Overview</div>
     <a class="nav-item" href="dashboard.html"><span class="nav-icon"><i class="fas fa-tachometer-alt"></i></span>Dashboard</a>
@@ -38,7 +40,7 @@
 <div class="main">
   <div class="topbar">
     <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
-    <div><h1>Document Verification</h1><p style="font-size:12px;color:var(--text2);">Approve or reject submitted student placement documents</p></div>
+    <div><h1>Document Verification</h1><p style="font-size:12px;color:var(--text2);">Review the actual role duties in the offer letter or agreement before deciding placement suitability</p></div>
     <div class="topbar-right">
       <a href="notifications.html" class="notif-btn"><i class="fas fa-bell"></i><span class="notif-dot"></span></a>
     </div>
@@ -237,6 +239,7 @@
           <option>Document appears invalid or falsified</option>
           <option>Missing signature or stamp</option>
           <option>Incomplete information</option>
+          <option>Role duties are not suitable for placement</option>
           <option>Other (specify below)</option>
         </select>
       </div>
@@ -324,7 +327,7 @@ function showToast(msg){
   setTimeout(()=>t.style.opacity='0',3000);
 }
 </script>
-<script src="../assets/js/app.js?v=7b07030fc88f"></script>
+<script src="../assets/js/app.js?v=20261215-offer-review"></script>
 </body>
 </html>
 
