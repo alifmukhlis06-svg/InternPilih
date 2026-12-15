@@ -1,6 +1,7 @@
 <?php
 // api/auth.php  — Login & Logout
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/supabase-password.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -221,15 +222,7 @@ function isAllowedUitmEmail(string $email): bool {
 }
 
 function oauthConfiguration(): array {
-    $localFile = __DIR__ . '/../config/supabase.local.php';
-    $local = is_file($localFile) ? require $localFile : [];
-    $url = rtrim(trim((string)(getenv('INTERNPILIH_SUPABASE_URL') ?: ($local['project_url'] ?? ''))), '/');
-    $publishableKey = trim((string)(getenv('INTERNPILIH_SUPABASE_PUBLISHABLE_KEY') ?: ($local['publishable_key'] ?? '')));
-    return [
-        'enabled' => $url !== '' && $publishableKey !== '',
-        'project_url' => $url,
-        'publishable_key' => $publishableKey,
-    ];
+    return supabaseAuthConfiguration();
 }
 
 function fetchSupabaseGoogleIdentity(string $accessToken): ?array {
@@ -485,6 +478,7 @@ if ($method === 'POST') {
     };
     $stmt = db()->prepare("
         SELECT u.id, u.name, u.email, to_jsonb(u)->>'phone' AS phone, u.password, u.role,
+               to_jsonb(u)->>'google_auth_user_id' AS google_auth_user_id,
                s.matric_id, COALESCE(s.faculty, a.faculty) AS faculty,
                COALESCE(s.campus, a.campus) AS campus,
                s.programme, s.cgpa, s.coordinator_id, coordinator.name AS coordinator_name,
@@ -501,14 +495,21 @@ if ($method === 'POST') {
     $stmt->execute();
     $user = $stmt->get_result()->fetch_assoc();
 
-    if (!$user || !password_verify($pass, $user['password'])) {
+    $supabaseMatch = false;
+    if ($user && $role === 'student' && !empty($user['google_auth_user_id'])) {
+        $authId = supabasePasswordUserId((string)$user['email'], $pass);
+        $supabaseMatch = $authId !== null && $authId !== ''
+            && hash_equals((string)$user['google_auth_user_id'], $authId);
+    }
+    // Retain existing application passwords for older students and other roles.
+    if (!$user || (!$supabaseMatch && !password_verify($pass, $user['password']))) {
         checkedLoginRateLimit($rateLimitIdentity, true);
         recordAuthenticationAudit($user ? (int)$user['id'] : null, 'login_failure', 'password');
         usleep(random_int(150000, 350000));
         respond(['error' => 'Invalid ' . $identifierLabel . ' or password.'], 401);
     }
 
-    unset($user['password']);
+    unset($user['password'], $user['google_auth_user_id']);
     checkedLoginRateLimit($rateLimitIdentity, false, true);
     $userId = (int)$user['id'];
     $updateLogin = db()->prepare('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?');

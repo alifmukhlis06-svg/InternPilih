@@ -4,6 +4,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/storage-client.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/academic-catalogue-data.php';
+require_once __DIR__ . '/supabase-password.php';
 
 function registrationIdentity(): array {
     $identity = $_SESSION['registration_identity'] ?? null;
@@ -109,10 +110,29 @@ if ($method === 'GET' && $action === 'status') {
     respond(['identity' => [
         'name' => $identity['name'], 'email' => $identity['email'],
         'matric_id' => $identity['matric_id'], 'picture' => $identity['picture'],
+        'auth_user_id' => $identity['google_auth_user_id'],
     ], 'request' => $request]);
+}
+if ($method === 'POST' && $action === 'password-ready') {
+    $identity = registrationIdentity();
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+    $confirmation = is_string($_POST['confirm_password'] ?? null) ? $_POST['confirm_password'] : '';
+    $error = studentPasswordError($password, $confirmation);
+    if ($error !== null) respondError($error, 422, 'invalid_password');
+    $authId = supabasePasswordUserId((string)$identity['email'], $password);
+    respond(['ready' => $authId !== null && $authId !== ''
+        && hash_equals((string)$identity['google_auth_user_id'], $authId)]);
 }
 if ($method === 'POST' && $action === 'submit') {
     $identity = registrationIdentity();
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+    $confirmation = is_string($_POST['confirm_password'] ?? null) ? $_POST['confirm_password'] : '';
+    $passwordError = studentPasswordError($password, $confirmation);
+    if ($passwordError !== null) respondError($passwordError, 422, 'invalid_password');
+    $authId = supabasePasswordUserId((string)$identity['email'], $password);
+    if ($authId === null || $authId === '' || !hash_equals((string)$identity['google_auth_user_id'], $authId)) {
+        respondError('Password setup could not be verified. Sign in with UiTM Google and try again.', 422, 'password_setup_required');
+    }
     $name = trim((string)($_POST['legal_name'] ?? ''));
     $phone = trim((string)($_POST['phone'] ?? ''));
     $studyLevel = strtolower(trim((string)($_POST['study_level'] ?? '')));
@@ -163,7 +183,7 @@ if ($method === 'POST' && $action === 'submit') {
         $documentType = $existing['document_content_type'] ?? null;
         $documentBytes = $existing['document_bytes'] ?? null;
         $documentSha = $existing['document_sha256'] ?? null;
-        // The password is unknown to everyone; verified email recovery can set one later.
+        // The credential lives only in Supabase Auth. This random hash is unusable.
         $unusablePassword = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
         $insertUser = $database->prepare("INSERT INTO users (name,email,phone,password,role,google_auth_user_id,google_subject)
             VALUES (?,?,?,?,'student',?,?) RETURNING id");
@@ -202,7 +222,7 @@ if ($method === 'POST' && $action === 'submit') {
             'redirect' => '/student/dashboard.html']);
     } catch (Throwable $error) {
         if ($database->inTransaction()) $database->rollback();
-        error_log('InternPilih student registration submission failed: ' . $error->getMessage());
+        error_log('InternPilih student registration submission failed.');
         respondError('Registration could not be submitted. Please try again.', 503, 'registration_unavailable');
     }
 }

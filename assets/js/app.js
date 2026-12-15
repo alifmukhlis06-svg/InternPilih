@@ -1806,7 +1806,13 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
       const result = await apiSend('/api/password-reset.php', 'POST', { action: 'request_change' });
       if (status) {
         status.style.color = 'var(--green)';
-        status.textContent = result.message || 'Verification email sent.';
+        if (result.provider === 'supabase') {
+          status.textContent = 'Use the password recovery page to update your verified student account. ';
+          const link = document.createElement('a');
+          link.href = '../forgot-password.html';
+          link.textContent = 'Open password recovery';
+          status.append(link);
+        } else status.textContent = result.message || 'Verification email sent.';
       }
     } catch (error) {
       if (status) {

@@ -2,6 +2,7 @@
 // Public password recovery endpoint.
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/supabase-password.php';
 
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
@@ -29,9 +30,8 @@ function resetTokenIsValid(string $token): bool {
 }
 
 try {
-    ensurePasswordResetTable();
-
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        ensurePasswordResetTable();
         $token = trim((string)($_GET['token'] ?? ''));
         respond(['valid' => resetTokenIsValid($token)]);
     }
@@ -43,6 +43,28 @@ try {
     $data = body();
     $action = (string)($data['action'] ?? 'request');
 
+    if ($action === 'retire_legacy_student_password') {
+        $authorization = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? '');
+        if (!preg_match('/^Bearer ([^\s]+)$/', $authorization, $match)) {
+            respond(['error' => 'A verified recovery session is required.'], 401);
+        }
+        $authUser = supabaseUserFromToken($match[1]);
+        if ($authUser === null) respond(['error' => 'The recovery session is invalid or expired.'], 401);
+        $lookup = db()->prepare("SELECT id FROM users WHERE role = 'student' AND lower(email) = ?
+            AND to_jsonb(users)->>'google_auth_user_id' = ? LIMIT 1");
+        $lookup->bind_param('ss', $authUser['email'], $authUser['id']);
+        $lookup->execute();
+        $linked = $lookup->get_result()->fetch_assoc();
+        if (!$linked) respond(['error' => 'No linked student account was found.'], 403);
+        $unusablePassword = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
+        $retire = db()->prepare('UPDATE users SET password = ? WHERE id = ?');
+        $studentId = (int)$linked['id'];
+        $retire->bind_param('si', $unusablePassword, $studentId);
+        $retire->execute();
+        respond(['success' => true]);
+    }
+    ensurePasswordResetTable();
+
     if (in_array($action, ['request', 'request_change'], true)) {
         $isAuthenticatedChange = $action === 'request_change';
         $purpose = $isAuthenticatedChange ? 'password_change' : 'password_reset';
@@ -53,14 +75,14 @@ try {
         if ($isAuthenticatedChange) {
             $sessionUser = requireAuth();
             $userId = (int)$sessionUser['id'];
-            $stmt = db()->prepare('SELECT id, name, email FROM users WHERE id = ? LIMIT 1');
+            $stmt = db()->prepare("SELECT id, name, email, role, to_jsonb(users)->>'google_auth_user_id' AS google_auth_user_id FROM users WHERE id = ? LIMIT 1");
             $stmt->bind_param('i', $userId);
         } else {
             $email = strtolower(trim((string)($data['email'] ?? '')));
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 respond(['error' => 'Enter a valid email address.'], 422);
             }
-            $stmt = db()->prepare('SELECT id, name, email FROM users WHERE email = ? LIMIT 1');
+            $stmt = db()->prepare("SELECT id, name, email, role, to_jsonb(users)->>'google_auth_user_id' AS google_auth_user_id FROM users WHERE email = ? LIMIT 1");
             $stmt->bind_param('s', $email);
         }
         $stmt->execute();
@@ -69,6 +91,13 @@ try {
         if (!$user) {
             usleep(250000);
             respond(['success' => true, 'message' => $genericMessage]);
+        }
+
+        // Google-linked student passwords belong to Supabase Auth recovery.
+        if ($user['role'] === 'student' && !empty($user['google_auth_user_id'])) {
+            respond(['success' => true, 'message' => $isAuthenticatedChange
+                ? 'Use Forgot password to update your verified student account password.' : $genericMessage,
+                'provider' => $isAuthenticatedChange ? 'supabase' : null]);
         }
 
         $userId = (int)$user['id'];
@@ -169,6 +198,6 @@ try {
     if (isset($database) && $database instanceof DatabaseConnection && $database->inTransaction()) {
         try { $database->rollback(); } catch (Throwable $ignored) {}
     }
-    error_log('InternPilih password reset error: ' . $e->getMessage());
+    error_log('InternPilih password reset error.');
     respond(['error' => 'Password recovery is temporarily unavailable. Please try again later.'], 500);
 }

@@ -2,6 +2,17 @@
   const page=document.body.dataset.registrationPage;
   const api=window.InternPilihGoogleAuth.appPath('/api/student-registration.php');
   const $=id=>document.getElementById(id);
+  const passwordError=password=>{
+    if(Array.from(password).length<8||Array.from(password).length>128||!/[a-z]/.test(password)||!/[A-Z]/.test(password)
+      ||!/[0-9]/.test(password)||!/[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/.test(password))
+      return 'Use 8 to 128 characters with a lowercase letter, uppercase letter, number, and symbol.';
+    return '';
+  };
+  document.querySelectorAll('[data-password-toggle]').forEach(button=>button.addEventListener('click',()=>{
+    const input=$(button.dataset.passwordToggle),show=input.type==='password';
+    input.type=show?'text':'password';button.textContent=show?'Hide':'Show';
+    button.setAttribute('aria-label',(show?'Hide':'Show')+' '+(input.id.includes('confirm')?'confirmation password':'password'));
+  }));
   async function request(action,options){
     const response=await fetch(api+'?action='+encodeURIComponent(action),{credentials:'same-origin',cache:'no-store',...options});
     const data=await response.json().catch(()=>({}));
@@ -148,11 +159,31 @@
         $('semester').value=String(r.semester);$('cgpa').value=r.cgpa||'';
       }else $('legal-name').value=data.identity.name||'';
       $('registration-form').addEventListener('submit',async event=>{
-        event.preventDefault();const button=$('submit-registration');button.disabled=true;
+        event.preventDefault();const form=event.currentTarget,button=$('submit-registration');
+        const password=$('registration-password').value,confirmation=$('registration-confirm-password').value;
+        const policyError=passwordError(password),confirmError=password===confirmation?'':'The passwords do not match.';
+        $('password-error').textContent=policyError;$('confirm-password-error').textContent=confirmError;
+        $('registration-password').setAttribute('aria-invalid',String(!!policyError));
+        $('registration-confirm-password').setAttribute('aria-invalid',String(!!confirmError));
+        if(policyError||confirmError){$('registration-message').textContent=policyError||confirmError;return;}
+        button.disabled=true;
         $('registration-message').textContent='Submitting...';
         try{
           if(!studyLevel||!campusPicker.value()||!facultyPicker.value()||!programmePicker.value())throw Error('Choose a study level, campus, faculty or college, and programme from the list.');
-          const result=await request('submit',{method:'POST',body:new FormData(event.currentTarget)});
+          const client=await window.InternPilihGoogleAuth.getClient();
+          const {data:authData,error:authError}=await client.auth.getUser();
+          const authUser=authData?.user;
+          if(authError||!authUser||authUser.id!==data.identity.auth_user_id
+            ||authUser.email?.toLowerCase()!==data.identity.email.toLowerCase()
+            ||!authUser.identities?.some(identity=>identity.provider==='google'))
+            throw Error('Your verified UiTM Google session changed. Sign in with Google again.');
+          const credentials=new FormData();credentials.set('password',password);credentials.set('confirm_password',confirmation);
+          const ready=await request('password-ready',{method:'POST',body:credentials});
+          if(!ready.ready){
+            const {error}=await client.auth.updateUser({password});
+            if(error)throw Error('Password could not be saved to your verified account. Please try again.');
+          }
+          const result=await request('submit',{method:'POST',body:new FormData(form)});
           sessionStorage.setItem('user',JSON.stringify(result.user));
           location.replace(window.InternPilihGoogleAuth.appPath(result.redirect||'/student/dashboard.html'));
         }catch(error){$('registration-message').textContent=error.message;button.disabled=false;}

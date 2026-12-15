@@ -354,7 +354,7 @@ a { color:inherit; }
     overflow:hidden;
     white-space:nowrap;
     transform:translateX(-5px);
-    transition:opacity .1s ease-out;
+    transition:opacity .14s ease-out,transform .14s ease-out;
   }
   .sidebar:is(:hover,:focus-within) .sidebar-logo > div:last-child {
     max-width:150px;
@@ -384,7 +384,7 @@ a { color:inherit; }
     overflow:hidden;
     white-space:nowrap;
     transform:translateX(-4px);
-    transition:opacity .1s ease-out;
+    transition:opacity .14s ease-out,transform .14s ease-out;
   }
   .sidebar:is(:hover,:focus-within) .nav-item {
     grid-template-columns:30px minmax(0,1fr) 24px;
@@ -921,6 +921,7 @@ textarea.form-control { resize:vertical; min-height:100px; }
     top:0;
     bottom:auto;
     left:0;
+    transition:transform var(--transition);
     width:min(284px,calc(100vw - 20px));
     height:100vh;
     height:100dvh;

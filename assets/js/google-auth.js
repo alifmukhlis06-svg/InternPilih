@@ -105,5 +105,5 @@
     }
   }
 
-  window.InternPilihGoogleAuth = { appPath, signIn, exchangeCallback, signOut };
+  window.InternPilihGoogleAuth = { appPath, getClient, signIn, exchangeCallback, signOut };
 })();
