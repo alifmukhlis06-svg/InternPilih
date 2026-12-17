@@ -5,6 +5,7 @@ require_once __DIR__ . '/storage-client.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/academic-catalogue-data.php';
 require_once __DIR__ . '/supabase-password.php';
+require_once __DIR__ . '/student-registration-fields.php';
 
 function registrationIdentity(): array {
     $identity = $_SESSION['registration_identity'] ?? null;
@@ -125,6 +126,10 @@ if ($method === 'POST' && $action === 'password-ready') {
 }
 if ($method === 'POST' && $action === 'submit') {
     $identity = registrationIdentity();
+    $phoneInput = is_string($_POST['phone'] ?? null) ? trim($_POST['phone']) : '';
+    if ($phoneInput === '') respondError('Phone number is required.', 422, 'invalid_phone');
+    $phone = studentRegistrationMobile($phoneInput);
+    if ($phone === null) respondError('Enter a valid Malaysian mobile number, for example 012-345 6789 or +60 11-1234 5678.', 422, 'invalid_phone');
     $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
     $confirmation = is_string($_POST['confirm_password'] ?? null) ? $_POST['confirm_password'] : '';
     $passwordError = studentPasswordError($password, $confirmation);
@@ -134,7 +139,6 @@ if ($method === 'POST' && $action === 'submit') {
         respondError('Password setup could not be verified. Sign in with UiTM Google and try again.', 422, 'password_setup_required');
     }
     $name = trim((string)($_POST['legal_name'] ?? ''));
-    $phone = trim((string)($_POST['phone'] ?? ''));
     $studyLevel = strtolower(trim((string)($_POST['study_level'] ?? '')));
     $campus = trim((string)($_POST['campus'] ?? ''));
     $faculty = trim((string)($_POST['faculty'] ?? ''));
@@ -143,10 +147,10 @@ if ($method === 'POST' && $action === 'submit') {
     $semester = filter_var($_POST['semester'] ?? null, FILTER_VALIDATE_INT);
     $cgpaInput = trim((string)($_POST['cgpa'] ?? ''));
     $cgpa = preg_match('/^(?:[0-3](?:\.\d{1,2})?|4(?:\.0{1,2})?)$/', $cgpaInput) ? (float)$cgpaInput : null;
-    if ($name === '' || mb_strlen($name) > 150 || !preg_match('/^\+?[0-9 ()-]{7,30}$/', $phone)
+    if ($name === '' || mb_strlen($name) > 150
         || !in_array($studyLevel, ['diploma','degree'], true) || !$semester || $semester < 1 || $semester > 12
         || $cgpa === null) {
-        respondError('Check your name, phone number, level of study, semester, and CGPA (0.00 to 4.00, up to two decimals).', 422, 'invalid_profile');
+        respondError('Check your name, level of study, semester, and CGPA (0.00 to 4.00, up to two decimals).', 422, 'invalid_profile');
     }
     foreach ([[$campus,100],[$faculty,100],[$programme,150]] as [$value,$limit]) {
         if (mb_strlen($value) < 2 || mb_strlen($value) > $limit
@@ -216,7 +220,9 @@ if ($method === 'POST' && $action === 'submit') {
             'faculty' => $faculty, 'programme' => $programme, 'programme_code' => $programmeCode, 'study_level' => $studyLevel, 'cgpa' => $cgpa,
             'coordinator_id' => $coordinatorId];
         establishAuthenticatedSession($user, 'google');
+        $telegram = require __DIR__ . '/../config/telegram.php';
         respond(['success' => true, 'status' => 'registered', 'user' => $user,
+            'telegram_invite_url' => $telegram['student_invite_url'],
             'coordinator_assignment_status' => $coordinatorId === null ? 'pending' : 'assigned',
             'message' => $coordinatorId === null ? 'Coordinator assignment pending.' : 'Coordinator assigned.',
             'redirect' => '/student/dashboard.html']);

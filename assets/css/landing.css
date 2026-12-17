@@ -213,6 +213,7 @@ html[data-theme="dark"] .landing-page {
   --landing-line:rgba(174,141,240,.18);
   --landing-shadow:0 18px 48px rgba(0,0,0,.28);
 }
+html[data-theme="dark"] .landing-page .hero { background-image:url('../images/uitm-cover-hero-dark.svg?v=20261217-dark1'); }
 html[data-theme="dark"] .landing-page .hero::before { background:linear-gradient(90deg,rgba(8,9,16,.98) 0%,rgba(8,9,16,.95) 39%,rgba(20,13,35,.75) 64%,rgba(35,19,60,.62) 100%); }
 html[data-theme="dark"] .landing-page .hero-badge { background:var(--landing-glass); color:#dacdff; }
 html[data-theme="dark"] .landing-page #roles,html[data-theme="dark"] .landing-page #modules { background:rgba(16,13,28,.55); }
@@ -230,7 +231,7 @@ html[data-theme="dark"] .landing-page #roles,html[data-theme="dark"] .landing-pa
   .landing-page .hero,.landing-page .hero-content { min-height:690px; }
   .landing-page .hero { background-position:75% center; }
   .landing-page .hero::before { background:linear-gradient(90deg,rgba(248,246,252,.98) 0%,rgba(248,246,252,.93) 64%,rgba(248,246,252,.6) 100%); }
-  html[data-theme="dark"] .landing-page .hero::before { background:rgba(8,9,16,.87); }
+  html[data-theme="dark"] .landing-page .hero::before { background:linear-gradient(90deg,rgba(8,9,16,.96),rgba(8,9,16,.55)); }
   .landing-page .hero-content { padding:110px 20px 55px; }
   .landing-page .hero-title { font-size:clamp(36px,9vw,48px); }
   .landing-page .hero-sub { font-size:15px; }

@@ -38,7 +38,14 @@ if ($defaultChatId !== '' && $programmeJson !== '') {
     }
 }
 
+// Optional student opt-in link; independent of bot delivery and phone numbers.
+$studentInviteUrl = $read('INTERNPILIH_TELEGRAM_STUDENT_INVITE_URL');
+if (!preg_match('~\Ahttps://t\.me/(?:\+[A-Za-z0-9_-]{8,128}|joinchat/[A-Za-z0-9_-]{8,128}|[A-Za-z][A-Za-z0-9_]{4,31})/?\z~', $studentInviteUrl)) {
+    $studentInviteUrl = null;
+}
+
 return [
+    'student_invite_url' => $studentInviteUrl,
     'enabled' => filter_var($read('INTERNPILIH_TELEGRAM_ENABLED', 'TELEGRAM_ENABLED') ?: 'false', FILTER_VALIDATE_BOOL),
     'bot_token' => $botToken,
     'chat_id' => $defaultChatId,

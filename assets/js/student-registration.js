@@ -2,6 +2,37 @@
   const page=document.body.dataset.registrationPage;
   const api=window.InternPilihGoogleAuth.appPath('/api/student-registration.php');
   const $=id=>document.getElementById(id);
+  const mobileNumber=value=>{
+    const input=value.trim();
+    if(!input||input.length>30||!/^[+0-9 ()-]+$/.test(input))return null;
+    const compact=input.replace(/[ ()-]/g,'');
+    let number;
+    if(compact.startsWith('+60'))number=compact.slice(3);
+    else if(compact.startsWith('0060'))number=compact.slice(4);
+    else if(compact.startsWith('60'))number=compact.slice(2);
+    else if(compact.startsWith('0'))number=compact.slice(1);
+    else return null;
+    return /^(?:1[02-46-8][0-9]{7}|11[0-9]{8}|19[0-9]{7,8}|15(?:3[0-9]{6}|9[0-9]{7})|18546[0-9]{5})$/.test(number)?'+60'+number:null;
+  };
+  function validatePhone(){
+    const input=$('phone'),number=mobileNumber(input.value);
+    const error=!input.value.trim()?'Phone number is required.':number?'':'Enter a valid Malaysian mobile number, for example 012-345 6789 or +60 11-1234 5678.';
+    input.setCustomValidity(error);input.setAttribute('aria-invalid',String(!!error));$('phone-error').textContent=error;
+    return number;
+  }
+  if(page==='form'){
+    ['input','blur','invalid'].forEach(event=>$('phone').addEventListener(event,validatePhone));
+  }
+  function showSuccess(result){
+    $('registration-entry').hidden=true;
+    $('registration-password').value='';$('registration-confirm-password').value='';
+    $('registration-dashboard').href=window.InternPilihGoogleAuth.appPath(result.redirect||'/student/dashboard.html');
+    const invite=result.telegram_invite_url;
+    if(typeof invite==='string'&&/^https:\/\/t\.me\/(?:\+[A-Za-z0-9_-]{8,128}|joinchat\/[A-Za-z0-9_-]{8,128}|[A-Za-z][A-Za-z0-9_]{4,31})\/?$/.test(invite)){
+      $('registration-telegram').href=invite;$('registration-telegram').hidden=false;$('telegram-invite-copy').hidden=false;
+    }
+    $('registration-success').hidden=false;$('registration-success').focus();
+  }
   const passwordError=password=>{
     if(Array.from(password).length<8||Array.from(password).length>128||!/[a-z]/.test(password)||!/[A-Z]/.test(password)
       ||!/[0-9]/.test(password)||!/[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/.test(password))
@@ -17,7 +48,7 @@
     const response=await fetch(api+'?action='+encodeURIComponent(action),{credentials:'same-origin',cache:'no-store',...options});
     const data=await response.json().catch(()=>({}));
     if(response.status===401){location.replace(window.InternPilihGoogleAuth.appPath('/login.html'));throw Error('Session expired');}
-    if(!response.ok)throw Error(data.error||'Request failed.');
+    if(!response.ok){const error=Error(data.error||'Request failed.');error.code=data.code;throw error;}
     return data;
   }
   async function logout(){
@@ -160,6 +191,8 @@
       }else $('legal-name').value=data.identity.name||'';
       $('registration-form').addEventListener('submit',async event=>{
         event.preventDefault();const form=event.currentTarget,button=$('submit-registration');
+        const phone=validatePhone();
+        if(!phone){$('registration-message').textContent=$('phone-error').textContent;$('phone').focus();return;}
         const password=$('registration-password').value,confirmation=$('registration-confirm-password').value;
         const policyError=passwordError(password),confirmError=password===confirmation?'':'The passwords do not match.';
         $('password-error').textContent=policyError;$('confirm-password-error').textContent=confirmError;
@@ -183,10 +216,14 @@
             const {error}=await client.auth.updateUser({password});
             if(error)throw Error('Password could not be saved to your verified account. Please try again.');
           }
-          const result=await request('submit',{method:'POST',body:new FormData(form)});
+          const profile=new FormData(form);profile.set('phone',phone);
+          const result=await request('submit',{method:'POST',body:profile});
           sessionStorage.setItem('user',JSON.stringify(result.user));
-          location.replace(window.InternPilihGoogleAuth.appPath(result.redirect||'/student/dashboard.html'));
-        }catch(error){$('registration-message').textContent=error.message;button.disabled=false;}
+          showSuccess(result);
+        }catch(error){
+          $('registration-message').textContent=error.message;button.disabled=false;
+          if(error.code==='invalid_phone'){$('phone-error').textContent=error.message;$('phone').setAttribute('aria-invalid','true');$('phone').focus();}
+        }
       });
       $('registration-fields').disabled=false;
       $('registration-message').textContent='';

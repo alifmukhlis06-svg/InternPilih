@@ -1,0 +1,17 @@
+/* Student registration is a distinct text link; sign-in controls keep their style. */
+.student-registration-prompt .login-link {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:4px;
+  width:100%;
+  min-height:64px;
+  padding:10px 8px;
+  border-radius:10px;
+  font-size:16px;
+  line-height:1.5;
+}
+.student-registration-prompt .login-link span { color:var(--text2); font-size:15px; }
+.student-registration-prompt .login-link strong { text-decoration:underline; text-underline-offset:3px; }
+.student-registration-prompt .login-link:hover { background:rgba(117,89,217,.08); text-decoration:none; }
+.student-registration-prompt .login-link:focus-visible { outline:3px solid var(--brand); outline-offset:3px; }

@@ -29,6 +29,7 @@ $handlers = [
     'settings' => 'settings.php',
     'summary' => 'summary.php',
     'student-registration' => 'student-registration.php',
+    'coordinator-registration' => 'coordinator-registration.php',
     'telegram-status' => 'telegram-status.php',
 ];
 
