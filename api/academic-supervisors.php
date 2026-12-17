@@ -10,8 +10,22 @@ function supervisorCoordinator(): array {
     $stmt = db()->prepare('SELECT campus, faculty, programme FROM admins WHERE user_id=?');
     $stmt->execute([(int)$user['id']]);
     $scope = $stmt->get_result()->fetch_assoc();
-    if (!$scope || trim((string)$scope['campus']) === '' || trim((string)$scope['faculty']) === '' || trim((string)$scope['programme']) === '') {
+    if (!$scope || trim((string)$scope['campus']) === '' || trim((string)$scope['faculty']) === '') {
         respondError('Your coordinator academic scope is incomplete.', 403, 'incomplete_scope');
+    }
+    // Mapping-only coordinators deliberately keep the legacy single programme null.
+    // Resolve a single canonical programme from validated explicit mappings, never faculty-wide.
+    if (trim((string)$scope['programme']) === '') {
+        $mapped = db()->prepare("SELECT DISTINCT p.name FROM academic_coordinator_mappings m
+            JOIN admins a ON a.user_id=m.admin_user_id JOIN academic_programmes p ON p.code=m.programme_code
+            WHERE m.admin_user_id=? AND m.campus_name=a.campus AND m.admin_faculty=a.faculty
+              AND p.unit_name=a.faculty AND m.admin_programme=COALESCE(a.programme,'')");
+        $mapped->execute([(int)$user['id']]);
+        $programmes = $mapped->get_result()->fetch_all();
+        if (count($programmes) !== 1) {
+            respondError('Supervisor management requires one explicit programme scope. Contact the project owner to confirm your mapping.', 403, 'incomplete_scope');
+        }
+        $scope['programme'] = $programmes[0]['name'];
     }
     return ['id' => (int)$user['id'], 'scope' => $scope];
 }
