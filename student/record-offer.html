@@ -169,7 +169,7 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="duration">Duration</label>
-              <input type="text" class="form-control" id="duration" readonly>
+              <input type="text" class="form-control" id="duration" data-schedule-duration readonly>
             </div>
           </div>
           <div class="form-row">
@@ -294,7 +294,7 @@ document.getElementById('deadline').value = localDateValue(deadlineDate);
 
 // The final loader below keeps the manual option and fallback companies intact.
 </script>
-<script src="../assets/js/app.js?v=9c53e98404e5"></script>
+<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
 <script>
 async function loadRecordCompanies() {
   const selected = document.getElementById('companyId').value;
@@ -416,7 +416,7 @@ function selectCompany(companyId, returnFocus = true) {
     document.getElementById('companyLocation').value = company.location || '';
     document.getElementById('allowance').value = company.allowance || '';
     document.getElementById('workMode').value = company.work_mode || '';
-    document.getElementById('duration').value = '6 Months';
+    document.getElementById('duration').value = '14 weeks';
   }
   closeCompanyPicker(returnFocus);
   renderCompanyOptions(document.getElementById('companySearch').value);
@@ -429,7 +429,7 @@ function enterManualCompany(focusName = true) {
   label.classList.remove('placeholder');
   clearCompanyFields();
   document.getElementById('workMode').value = 'On-site';
-  document.getElementById('duration').value = '6 Months';
+  document.getElementById('duration').value = '14 weeks';
   setCompanyFieldsEditable(true);
   document.getElementById('manualCompanyEntry').classList.add('open');
   closeCompanyPicker(false);

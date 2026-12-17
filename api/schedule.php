@@ -31,4 +31,7 @@ if (count($schedule) !== count($keys)) {
     respondError('The internship schedule migration has not been applied.', 503, 'schedule_migration_required');
 }
 
-respond(['schedule' => $schedule, 'semester' => 'March–August 2027']);
+$start = new DateTimeImmutable($schedule['internship_start_date']);
+$end = new DateTimeImmutable($schedule['internship_end_date']);
+$weeks = (int)ceil(((int)$start->diff($end)->format('%a') + 1) / 7);
+respond(['schedule' => $schedule, 'semester' => $start->format('j M') . '–' . $end->format('j M Y') . ' (' . $weeks . ' weeks)', 'duration_weeks' => $weeks]);

@@ -66,14 +66,14 @@
     </section>
 
     <section class="panel student-schedule-panel" aria-labelledby="student-schedule-title">
-      <div class="panel-header"><div><span class="panel-eyebrow">Semester timeline</span><h3 id="student-schedule-title"><i class="fas fa-calendar-check" aria-hidden="true"></i>Internship Schedule</h3></div><span class="student-semester" data-schedule-label="semester">March–August 2027</span></div>
+      <div class="panel-header"><div><span class="panel-eyebrow">Semester timeline</span><h3 id="student-schedule-title"><i class="fas fa-calendar-check" aria-hidden="true"></i>Internship Schedule</h3></div><span class="student-semester" data-schedule-label="semester">15 March–18 June 2027, 14 weeks</span></div>
       <div class="panel-body schedule-grid">
         <div class="schedule-item"><span>Application / offer preparation</span><strong data-schedule-key="internship_application_open">15 Nov 2026</strong></div>
         <div class="schedule-item"><span>Main company / offer deadline</span><strong data-schedule-key="main_offer_deadline">15 Dec 2026</strong></div>
         <div class="schedule-item"><span>Final placement confirmation</span><strong data-schedule-key="placement_confirmation_deadline">15 Jan 2027</strong></div>
         <div class="schedule-item"><span>Required documents complete</span><strong data-schedule-key="document_completion_deadline">15 Feb 2027</strong></div>
         <div class="schedule-item"><span>Internship begins</span><strong data-schedule-key="internship_start_date">15 Mar 2027</strong></div>
-        <div class="schedule-item"><span>Internship ends</span><strong data-schedule-key="internship_end_date">31 Aug 2027</strong></div>
+        <div class="schedule-item"><span>Internship ends</span><strong data-schedule-key="internship_end_date">18 Jun 2027</strong></div>
       </div>
     </section>
 
@@ -154,9 +154,9 @@
             <div class="document-progress-head"><strong id="document-progress-count">0/3</strong><span>required documents uploaded</span></div>
             <div class="progress-bar document-progress-track"><div class="progress-fill purple" id="document-progress-fill" style="width:0%"></div></div>
             <div class="document-status-list">
-              <div><span>Offer Letter</span><b id="document-status-offer">Missing</b></div>
-              <div><span>Student ID</span><b id="document-status-id">Missing</b></div>
-              <div><span>Agreement</span><b id="document-status-agreement">Missing</b></div>
+              <div><span>BLI-02 or acceptance letter</span><b id="document-status-offer">Missing</b></div>
+              <div><span>Signed Aku Janji</span><b id="document-status-id">Missing</b></div>
+              <div><span>Signed UiTM LI agreement</span><b id="document-status-agreement">Missing</b></div>
             </div>
           </div>
         </section>
@@ -238,23 +238,12 @@ async function loadDashboard() {
     document.getElementById('placement-accepted-copy').textContent = accepted.length > 0 ? 'Confirmed' : 'Pending';
     document.getElementById('progress-accepted').style.width = accepted.length > 0 ? '100%' : '0%';
 
-    const requiredDocumentTypes = ['offer_letter', 'student_id', 'agreement'];
-    const latestDocuments = new Map();
-    documentsPayload.forEach(document => {
-      if (requiredDocumentTypes.includes(document.doc_type) && !latestDocuments.has(document.doc_type)) {
-        latestDocuments.set(document.doc_type, document);
-      }
-    });
-    const uploadedDocuments = requiredDocumentTypes.filter(type => latestDocuments.has(type)).length;
-    const verifiedDocuments = requiredDocumentTypes.filter(type => latestDocuments.get(type)?.status === 'approved').length;
-    const documentLabels = { pending: 'Uploaded', approved: 'Verified', rejected: 'Rejected' };
-    const documentTargets = { offer_letter: 'document-status-offer', student_id: 'document-status-id', agreement: 'document-status-agreement' };
-    requiredDocumentTypes.forEach(type => {
-      const target = document.getElementById(documentTargets[type]);
-      const record = latestDocuments.get(type);
-      target.textContent = record ? (documentLabels[record.status] || 'Uploaded') : 'Missing';
-      target.dataset.status = record?.status || 'missing';
-    });
+    const summary = window.InternPilihPlacementDocuments.summarize(documentsPayload);
+    const uploadedDocuments = summary.uploaded;
+    const verifiedDocuments = summary.approved;
+    const documentLabels = {pending:'Uploaded',approved:'Verified',rejected:'Rejected',missing:'Missing'};
+    const documentTargets = {acceptance:'document-status-offer',aku_janji:'document-status-id',uitm_agreement:'document-status-agreement'};
+    Object.entries(documentTargets).forEach(([key,id]) => {const target=document.getElementById(id);target.textContent=documentLabels[summary.groups[key]];target.dataset.status=summary.groups[key];});
     document.getElementById('document-progress-count').textContent = `${uploadedDocuments}/3`;
     document.getElementById('document-progress-fill').style.width = `${Math.round((uploadedDocuments / 3) * 100)}%`;
     document.getElementById('placement-documents-verified').textContent = `${verifiedDocuments} / 3`;
@@ -414,7 +403,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 </script>
-<script src="../assets/js/app.js?v=9c53e98404e5"></script>
+<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
 </body>
 </html>
 

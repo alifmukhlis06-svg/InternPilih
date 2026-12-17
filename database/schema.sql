@@ -97,10 +97,11 @@ CREATE TABLE IF NOT EXISTS documents (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     student_id    INT UNSIGNED NOT NULL,
     offer_id      INT UNSIGNED NULL,
-    doc_type      ENUM('offer_letter','agreement','student_id','supervisor_letter','other') NOT NULL,
+    doc_type      ENUM('offer_letter','bli_02','uitm_agreement','aku_janji','agreement','student_id','supervisor_letter','other') NOT NULL,
     file_name     VARCHAR(255) NOT NULL,
     status        ENUM('pending','approved','rejected') DEFAULT 'pending',
     reject_reason VARCHAR(255) NULL,
+    review_reason TEXT NULL,
     reviewed_by   INT UNSIGNED NULL,
     reviewed_at   DATETIME NULL,
     uploaded_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -302,7 +303,7 @@ INSERT INTO system_settings (setting_key, setting_value) VALUES
 ('placement_confirmation_deadline', '2027-01-15'),
 ('document_completion_deadline', '2027-02-15'),
 ('internship_start_date', '2027-03-15'),
-('internship_end_date', '2027-08-31')
+('internship_end_date', '2027-06-18')
 ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);
 
 -- ============================================================

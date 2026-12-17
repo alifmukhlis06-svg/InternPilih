@@ -48,184 +48,23 @@
 
   <div class="content fade-in">
     <div class="tab-nav" style="max-width:500px;">
-      <button class="tab-btn active" onclick="filterVerif('all',this)">All (8)</button>
-      <button class="tab-btn" onclick="filterVerif('pending',this)">Pending (5)</button>
-      <button class="tab-btn" onclick="filterVerif('approved',this)">Approved (2)</button>
-      <button class="tab-btn" onclick="filterVerif('rejected',this)">Rejected (1)</button>
+      <button class="tab-btn active" onclick="filterVerif('all',this)">All (0)</button>
+      <button class="tab-btn" onclick="filterVerif('pending',this)">Pending (0)</button>
+      <button class="tab-btn" onclick="filterVerif('approved',this)">Approved (0)</button>
+      <button class="tab-btn" onclick="filterVerif('rejected',this)">Rejected (0)</button>
     </div>
 
-    <div class="verification-list" id="verifList">
-
-      <!-- PENDING CARD -->
-      <div class="panel verif-card" data-vstatus="pending" style="margin-bottom:0;">
-        <div class="panel-body">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <div class="record-icon purple"><i class="fas fa-file-lines"></i></div>
-              <div>
-                <p style="font-weight:700;font-size:14px;">Acceptance Confirmation Letter</p>
-                <p style="font-size:12px;color:var(--text2);">Loading document owner</p>
-                <p style="font-size:12px;color:var(--text2);">Submitted: 31-Jan-2027 · offer_letter_axiata.pdf <span style="color:var(--text3);">(1.2 MB)</span></p>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
-              <span class="badge badge-pending">Pending Review</span>
-              <div style="display:flex;gap:6px;">
-                <button class="btn btn-outline btn-sm" onclick="previewDoc('offer_letter_axiata.pdf')"><i class="fas fa-eye"></i> Preview</button>
-                <button class="btn btn-success btn-sm" onclick="approveDoc(this)"><i class="fas fa-check"></i> Approve</button>
-                <button class="btn btn-danger btn-sm" onclick="openReject(this)"><i class="fas fa-times"></i> Reject</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel verif-card" data-vstatus="pending" style="margin-bottom:0;">
-        <div class="panel-body">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <div class="record-icon"><i class="fas fa-id-card"></i></div>
-              <div>
-                <p style="font-weight:700;font-size:14px;">Student ID Card</p>
-                <p style="font-size:12px;color:var(--text2);">Loading document owner</p>
-                <p style="font-size:12px;color:var(--text2);">Submitted: 30-Jan-2027 · student_id_ahmad.jpg <span style="color:var(--text3);">(0.8 MB)</span></p>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
-              <span class="badge badge-pending">Pending Review</span>
-              <div style="display:flex;gap:6px;">
-                <button class="btn btn-outline btn-sm" onclick="previewDoc('student_id_ahmad.jpg')"><i class="fas fa-eye"></i> Preview</button>
-                <button class="btn btn-success btn-sm" onclick="approveDoc(this)"><i class="fas fa-check"></i> Approve</button>
-                <button class="btn btn-danger btn-sm" onclick="openReject(this)"><i class="fas fa-times"></i> Reject</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel verif-card" data-vstatus="pending" style="margin-bottom:0;">
-        <div class="panel-body">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <div class="record-icon gold"><i class="fas fa-file-contract"></i></div>
-              <div>
-                <p style="font-weight:700;font-size:14px;">Internship Agreement Form</p>
-                <p style="font-size:12px;color:var(--text2);">Loading document owner</p>
-                <p style="font-size:12px;color:var(--text2);">Submitted: 29-Jan-2027 · agreement_faris.pdf <span style="color:var(--text3);">(2.1 MB)</span></p>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
-              <span class="badge badge-pending">Pending Review</span>
-              <div style="display:flex;gap:6px;">
-                <button class="btn btn-outline btn-sm" onclick="previewDoc('agreement_faris.pdf')"><i class="fas fa-eye"></i> Preview</button>
-                <button class="btn btn-success btn-sm" onclick="approveDoc(this)"><i class="fas fa-check"></i> Approve</button>
-                <button class="btn btn-danger btn-sm" onclick="openReject(this)"><i class="fas fa-times"></i> Reject</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel verif-card" data-vstatus="pending" style="margin-bottom:0;">
-        <div class="panel-body">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <div class="record-icon green"><i class="fas fa-user-tie"></i></div>
-              <div>
-                <p style="font-weight:700;font-size:14px;">Supervisor Appointment Letter</p>
-                <p style="font-size:12px;color:var(--text2);">Loading document owner</p>
-                <p style="font-size:12px;color:var(--text2);">Submitted: 28-Jan-2027 · supervisor_nurul.pdf <span style="color:var(--text3);">(0.6 MB)</span></p>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
-              <span class="badge badge-pending">Pending Review</span>
-              <div style="display:flex;gap:6px;">
-                <button class="btn btn-outline btn-sm" onclick="previewDoc('supervisor_nurul.pdf')"><i class="fas fa-eye"></i> Preview</button>
-                <button class="btn btn-success btn-sm" onclick="approveDoc(this)"><i class="fas fa-check"></i> Approve</button>
-                <button class="btn btn-danger btn-sm" onclick="openReject(this)"><i class="fas fa-times"></i> Reject</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel verif-card" data-vstatus="pending" style="margin-bottom:0;">
-        <div class="panel-body">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <div class="record-icon purple"><i class="fas fa-file-signature"></i></div>
-              <div>
-                <p style="font-weight:700;font-size:14px;">Acceptance Confirmation Letter</p>
-                <p style="font-size:12px;color:var(--text2);">Loading document owner</p>
-                <p style="font-size:12px;color:var(--text2);">Submitted: 27-Jan-2027 · offer_farah_ms.pdf <span style="color:var(--text3);">(1.5 MB)</span></p>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
-              <span class="badge badge-pending">Pending Review</span>
-              <div style="display:flex;gap:6px;">
-                <button class="btn btn-outline btn-sm" onclick="previewDoc('offer_farah_ms.pdf')"><i class="fas fa-eye"></i> Preview</button>
-                <button class="btn btn-success btn-sm" onclick="approveDoc(this)"><i class="fas fa-check"></i> Approve</button>
-                <button class="btn btn-danger btn-sm" onclick="openReject(this)"><i class="fas fa-times"></i> Reject</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- APPROVED -->
-      <div class="panel verif-card" data-vstatus="approved" style="margin-bottom:0;border-color:rgba(16,185,129,.3);">
-        <div class="panel-body">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <div class="record-icon green"><i class="fas fa-circle-check"></i></div>
-              <div>
-                <p style="font-weight:700;font-size:14px;">Internship Agreement Form</p>
-                <p style="font-size:12px;color:var(--text2);">Loading document owner</p>
-                <p style="font-size:12px;color:var(--text2);">Loading review details</p>
-              </div>
-            </div>
-            <span class="badge badge-accepted"><i class="fas fa-check"></i> Approved</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel verif-card" data-vstatus="approved" style="margin-bottom:0;border-color:rgba(16,185,129,.3);">
-        <div class="panel-body">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <div class="record-icon green"><i class="fas fa-id-card"></i></div>
-              <div>
-                <p style="font-weight:700;font-size:14px;">Student ID Card</p>
-                <p style="font-size:12px;color:var(--text2);">Loading document owner</p>
-                <p style="font-size:12px;color:var(--text2);">Loading review details</p>
-              </div>
-            </div>
-            <span class="badge badge-accepted"><i class="fas fa-check"></i> Approved</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- REJECTED -->
-      <div class="panel verif-card" data-vstatus="rejected" style="margin-bottom:0;border-color:rgba(239,68,68,.3);">
-        <div class="panel-body">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-            <div style="display:flex;gap:14px;align-items:flex-start;">
-              <div class="record-icon red"><i class="fas fa-circle-xmark"></i></div>
-              <div>
-                <p style="font-weight:700;font-size:14px;">Offer Letter (Blurry/Unreadable)</p>
-                <p style="font-size:12px;color:var(--text2);">Loading document owner</p>
-                <p style="font-size:12px;color:var(--red);">Rejected: Document quality too low. Please re-upload a clearer scan.</p>
-              </div>
-            </div>
-            <span class="badge badge-rejected"><i class="fas fa-times"></i> Rejected</span>
-          </div>
-        </div>
-      </div>
-
-    </div>
+    <div class="verification-list" id="verifList"><p role="status">Loading placement documents…</p></div>
   </div>
 </div>
 
+<div class="modal-overlay" id="approveModal" role="dialog" aria-modal="true" aria-labelledby="approveTitle">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header"><h3 id="approveTitle">Approve Document</h3><button class="modal-close" aria-label="Close" onclick="document.getElementById('approveModal').classList.remove('open')">×</button></div>
+    <div class="modal-body"><label class="form-label" for="approveReason">Approval reason *</label><textarea class="form-control" id="approveReason" required maxlength="250" placeholder="Explain why this completed / signed document is acceptable"></textarea></div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="document.getElementById('approveModal').classList.remove('open')">Cancel</button><button class="btn btn-success" id="confirmApprove" onclick="confirmApprove()">Confirm Approval</button></div>
+  </div>
+</div>
 <!-- REJECT MODAL -->
 <div class="modal-overlay" id="rejectModal">
   <div class="modal" style="max-width:480px;">
@@ -245,7 +84,7 @@
       </div>
       <div class="form-group">
         <label class="form-label" for="rejectNote">Additional Notes</label>
-        <textarea class="form-control" placeholder="Add a note for the student..." id="rejectNote"></textarea>
+        <textarea class="form-control" placeholder="Add a note for the student..." id="rejectNote" maxlength="180"></textarea>
       </div>
     </div>
     <div class="modal-footer">
@@ -327,7 +166,7 @@ function showToast(msg){
   setTimeout(()=>t.style.opacity='0',3000);
 }
 </script>
-<script src="../assets/js/app.js?v=9c53e98404e5"></script>
+<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
 </body>
 </html>
 

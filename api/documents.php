@@ -139,10 +139,10 @@ if ($method === 'POST') {
     $requestedOfferId = (int)($_POST['offer_id'] ?? 0) ?: null;
     $offerId = null;
     $docType  = $_POST['doc_type'] ?? 'other';
-    $allowedDocTypes = ['offer_letter', 'agreement', 'student_id', 'supervisor_letter', 'other'];
+    $allowedDocTypes = array_keys(PLACEMENT_DOCUMENT_LABELS);
     if (!in_array($docType, $allowedDocTypes, true)) respondError('Invalid document type', 422, 'invalid_document_type');
 
-    $placementDocumentTypes = ['offer_letter', 'agreement', 'student_id', 'supervisor_letter'];
+    $placementDocumentTypes = ['bli_02', 'offer_letter', 'uitm_agreement', 'aku_janji', 'agreement', 'student_id', 'supervisor_letter'];
     if (in_array($docType, $placementDocumentTypes, true)) {
         $placement = currentAcceptedPlacement((int)$user['id']);
         if ($placement === null) {
@@ -304,7 +304,11 @@ if ($method === 'PUT' && $id) {
     $d      = body();
     $status = $d['status'] ?? '';
     if (!in_array($status, ['approved', 'rejected'])) respond(['error' => 'Invalid status'], 422);
-    $reason = $status === 'rejected' ? trim((string)($d['reject_reason'] ?? '')) : null;
+    $reviewReason = trim((string)($d['review_reason'] ?? $d['reject_reason'] ?? ''));
+    if ($reviewReason === '' || mb_strlen($reviewReason) > 250) {
+        respondError('Provide a review reason (1 to 250 characters) for approval or rejection.', 422, 'review_reason_required');
+    }
+    $reason = $status === 'rejected' ? $reviewReason : null;
 
     $docStmt = db()->prepare("
         SELECT d.student_id, d.offer_id, d.doc_type, u.name, u.email,
@@ -332,13 +336,19 @@ if ($method === 'PUT' && $id) {
             $placementLock->bind_param('i', $doc['offer_id']);
             $placementLock->execute();
         }
+        $latest = db()->prepare('SELECT MAX(id) AS latest_id FROM documents WHERE student_id=? AND doc_type=? AND offer_id IS NOT DISTINCT FROM ?');
+        $latest->execute([(int)$doc['student_id'], $doc['doc_type'], $doc['offer_id']]);
+        if ((int)$latest->get_result()->fetch_assoc()['latest_id'] !== $id) {
+            db()->rollback();
+            respondError('This file has been replaced. Refresh and review the latest upload.', 409, 'document_superseded');
+        }
         $reviewedBy = (int)$user['id'];
         $stmt = db()->prepare("
             UPDATE documents
-            SET status = ?, reject_reason = ?, reviewed_by = ?, reviewed_at = NOW()
+            SET status = ?, reject_reason = ?, review_reason = ?, reviewed_by = ?, reviewed_at = NOW()
             WHERE id = ?
         ");
-        $stmt->bind_param('ssii', $status, $reason, $reviewedBy, $id);
+        $stmt->bind_param('sssii', $status, $reason, $reviewReason, $reviewedBy, $id);
         $stmt->execute();
 
         if (!empty($doc['offer_id'])) {
@@ -369,7 +379,7 @@ if ($method === 'PUT' && $id) {
         $title = $placementStatus === 'verified'
             ? 'Placement verified'
             : ($status === 'approved' ? 'Document approved' : 'Document rejected');
-        $docName = ucwords(str_replace('_', ' ', $doc['doc_type']));
+        $docName = placementDocumentLabel($doc['doc_type']);
         if ($placementStatus === 'verified') {
             $body = "All required documents for your placement at {$doc['company_name']} have been approved. Your placement is now verified.";
         } else {

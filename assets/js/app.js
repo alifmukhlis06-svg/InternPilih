@@ -1,3 +1,17 @@
+window.InternPilihPlacementDocuments = {
+  groups: {acceptance:['bli_02','offer_letter'],uitm_agreement:['uitm_agreement'],aku_janji:['aku_janji']},
+  labels: {bli_02:'Completed BLI-02 (Borang Jawapan Organisasi)',offer_letter:'Organisation acceptance letter',uitm_agreement:'Signed UiTM LI agreement (Surat Perjanjian LI)',aku_janji:'Signed Aku Janji Pelajar LI',agreement:'Company / legacy agreement (optional)',student_id:'Student ID card (legacy supporting file; not required)',supervisor_letter:'Supervisor letter (legacy supporting file)',other:'Other supporting file'},
+  summarize(documents = []) {
+    const latest = {};
+    documents.forEach(d => {if (!latest[d.doc_type] || Number(d.id)>Number(latest[d.doc_type].id)) latest[d.doc_type]=d;});
+    const groups = Object.fromEntries(Object.entries(this.groups).map(([key,types]) => {
+      const states=types.map(t=>latest[t]?.status);
+      return [key,['approved','pending','rejected'].find(s=>states.includes(s)) || 'missing'];
+    }));
+    const states=Object.values(groups), uploaded=states.filter(s=>['approved','pending'].includes(s)).length, approved=states.filter(s=>s==='approved').length;
+    return {latest,groups,uploaded,approved,status:states.every(s=>s==='missing')?'not_submitted':approved===3?'verified':states.includes('rejected')?'rejected':'pending'};
+  }
+};
 /**
  * Shared browser helpers.
  */
@@ -836,12 +850,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
     const stored = String(offer?.placement_verification_status || '');
     if (['not_submitted', 'pending', 'verified', 'rejected'].includes(stored)) return stored;
 
-    // Compatibility fallback for databases that have not yet run the migration.
-    const required = ['offer_letter', 'student_id', 'agreement'];
-    const related = (documents || []).filter(d => Number(d.offer_id) === Number(offer?.id));
-    if (!related.length) return 'not_submitted';
-    if (related.some(d => required.includes(d.doc_type) && d.status === 'rejected')) return 'rejected';
-    return required.every(type => related.some(d => d.doc_type === type && d.status === 'approved')) ? 'verified' : 'pending';
+    return window.InternPilihPlacementDocuments.summarize((documents || []).filter(d => Number(d.offer_id) === Number(offer?.id))).status;
   }
 
   function placementVerificationBadge(offer, documents = []) {
@@ -1548,6 +1557,9 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
 
   let docsForVerification = [];
   let activeDocId = null;
+  function isSuperseded(d) {
+    return docsForVerification.some(n => Number(n.student_id)===Number(d.student_id) && Number(n.offer_id)===Number(d.offer_id) && n.doc_type===d.doc_type && Number(n.id)>Number(d.id));
+  }
   function renderVerification(data) {
     docsForVerification = data.documents || [];
     const list = document.getElementById('verifList');
@@ -1572,11 +1584,11 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
             <div style="display:flex;gap:14px;align-items:flex-start;">
               <div style="width:48px;height:48px;background:rgba(59,130,246,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;"><i class="fas fa-file-alt"></i></div>
               <div>
-                <p style="font-weight:700;font-size:14px;">${esc(String(d.doc_type || '').replace(/_/g, ' '))}</p>
+                <p style="font-weight:700;font-size:14px;">${esc(window.InternPilihPlacementDocuments.labels[d.doc_type] || d.doc_type)}</p>
                 <p style="font-size:12px;color:var(--text2);">Uploaded by: <strong style="color:var(--text);">${esc(d.student_name)} (${esc(d.matric_id || '-')})</strong> - ${esc(d.company_name || 'No placement')}</p>
                 ${d.position ? `<p style="font-size:12px;color:var(--text2);">Recorded role: ${esc(d.position)}</p>` : ''}
                 <p style="font-size:12px;color:var(--text2);">Submitted: ${fmtDate(String(d.uploaded_at || '').slice(0, 10))} - ${esc(d.file_name)}</p>
-                ${d.reject_reason ? `<p style="font-size:12px;color:var(--red);">${esc(d.reject_reason)}</p>` : ''}
+                ${d.review_reason || d.reject_reason ? `<p style="font-size:12px;color:var(--text2);">Review reason: ${esc(d.review_reason || d.reject_reason)}</p>` : ''}${isSuperseded(d) ? '<p>Replaced — retained for history</p>' : ''}
               </div>
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
@@ -1584,7 +1596,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
               ${d.offer_id ? `<div style="font-size:11px;color:var(--text2);">Placement ${placementVerificationBadge({ id: d.offer_id, placement_verification_status: d.placement_verification_status }, docsForVerification)}</div>` : ''}
               <div style="display:flex;gap:6px;">
                 <button class="btn btn-outline btn-sm" onclick="previewDocFromDb(${Number(d.id)})"><i class="fas fa-eye"></i> Preview</button>
-                ${d.status === 'pending' ? `<button class="btn btn-success btn-sm" onclick="approveDocFromDb(${d.id}, this)"><i class="fas fa-check"></i> Approve</button><button class="btn btn-danger btn-sm" onclick="openRejectFromDb(${d.id})"><i class="fas fa-times"></i> Reject</button>` : ''}
+                ${d.status === 'pending' && !isSuperseded(d) ? `<button class="btn btn-success btn-sm" onclick="approveDocFromDb(${d.id}, this)"><i class="fas fa-check"></i> Approve</button><button class="btn btn-danger btn-sm" onclick="openRejectFromDb(${d.id})"><i class="fas fa-times"></i> Reject</button>` : ''}
               </div>
             </div>
           </div>
@@ -1597,14 +1609,24 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
     window.open('/api/document-file.php?id=' + encodeURIComponent(id), '_blank', 'noopener,noreferrer');
   };
   const pendingDocumentActions = new Set();
-  window.approveDocFromDb = async function (id, button) {
+  window.approveDocFromDb = function (id) {
+    activeDocId = id;
+    document.getElementById('approveReason').value = '';
+    document.getElementById('approveModal').classList.add('open');
+    document.getElementById('approveReason').focus();
+  };
+  window.confirmApprove = async function () {
+    const id=activeDocId, button=document.getElementById('confirmApprove');
+    const reviewReason=document.getElementById('approveReason').value.trim();
+    if (!reviewReason || reviewReason.length>250) {showToast('Provide an approval reason (1–250 characters).','error');return;}
     if (pendingDocumentActions.has(id)) return;
     pendingDocumentActions.add(id);
     if (button) button.disabled = true;
     let saved = false;
     try {
-      const result = await apiSend('/api/documents.php?id=' + id, 'PUT', { status: 'approved' });
+      const result = await apiSend('/api/documents.php?id=' + id, 'PUT', { status: 'approved', review_reason: reviewReason });
       saved = true;
+      document.getElementById('approveModal').classList.remove('open');
       renderVerification(await getSummary());
       showToast(result.placement_verification_status === 'verified' ? 'Document approved. Placement is now verified.' : 'Document approved. Placement verification updated.', 'success');
     } catch (error) {
@@ -1616,7 +1638,9 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
   };
   window.openRejectFromDb = function (id) {
     activeDocId = id;
+    document.getElementById('rejectNote').value = '';
     document.getElementById('rejectModal')?.classList.add('open');
+    document.getElementById('rejectReason')?.focus();
   };
   function hookVerification() {
     window.confirmReject = async function () {
@@ -1624,11 +1648,12 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
       if (!id || pendingDocumentActions.has(id)) return;
       const button = document.querySelector('#rejectModal [onclick="confirmReject()"]');
       const reason = [document.getElementById('rejectReason')?.value, document.getElementById('rejectNote')?.value].filter(Boolean).join(' - ');
+      if (!reason.trim() || reason.length>250) {showToast('Provide a rejection reason up to 250 characters.','error');return;}
       pendingDocumentActions.add(id);
       if (button) button.disabled = true;
       let saved = false;
       try {
-        const result = await apiSend('/api/documents.php?id=' + id, 'PUT', { status: 'rejected', reject_reason: reason });
+        const result = await apiSend('/api/documents.php?id=' + id, 'PUT', { status: 'rejected', review_reason: reason, reject_reason: reason });
         saved = true;
         document.getElementById('rejectModal')?.classList.remove('open');
         renderVerification(await getSummary());
@@ -2130,8 +2155,10 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
     const textTargets = document.querySelectorAll('[data-schedule-key]');
     const valueTargets = document.querySelectorAll('[data-schedule-value]');
     const semesterTargets = document.querySelectorAll('[data-schedule-label="semester"]');
-    if (!textTargets.length && !valueTargets.length && !semesterTargets.length) return;
+    const durationTargets = document.querySelectorAll('[data-schedule-duration]');
+    if (!textTargets.length && !valueTargets.length && !semesterTargets.length && !durationTargets.length) return;
     const data = await apiGet('/api/schedule.php');
+    durationTargets.forEach(element => {if ('value' in element) element.value = `${data.duration_weeks} weeks`; else element.textContent = `${data.duration_weeks} weeks`;});
     textTargets.forEach(element => {
       const value = data.schedule?.[element.dataset.scheduleKey];
       element.textContent = value ? fmtDate(value) : 'Not configured';

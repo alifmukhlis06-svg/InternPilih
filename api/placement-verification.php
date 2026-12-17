@@ -2,7 +2,7 @@
 
 // Placement verification is derived from the latest version of each required
 // document linked to an accepted offer.
-const REQUIRED_PLACEMENT_DOCUMENT_TYPES = ['offer_letter', 'student_id', 'agreement'];
+require_once __DIR__ . '/placement-document-policy.php';
 
 function recalculatePlacementVerification(int $offerId, ?int $updatedBy = null): array {
     $offerStmt = db()->prepare("
@@ -26,13 +26,13 @@ function recalculatePlacementVerification(int $offerId, ?int $updatedBy = null):
     $newStatus = 'not_submitted';
     if ($offer['status'] === 'accepted') {
         $documentStmt = db()->prepare("
-            SELECT d.doc_type, d.status
+            SELECT d.id, d.doc_type, d.status
             FROM documents d
             JOIN (
                 SELECT doc_type, MAX(id) AS latest_id
                 FROM documents
                 WHERE offer_id = ?
-                  AND doc_type IN ('offer_letter', 'student_id', 'agreement')
+                  AND doc_type IN ('bli_02', 'offer_letter', 'uitm_agreement', 'aku_janji')
                 GROUP BY doc_type
             ) latest ON latest.latest_id = d.id
         ");
@@ -40,25 +40,7 @@ function recalculatePlacementVerification(int $offerId, ?int $updatedBy = null):
         $documentStmt->execute();
         $documents = $documentStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
-        if ($documents !== []) {
-            $statuses = [];
-            foreach ($documents as $document) {
-                $statuses[$document['doc_type']] = $document['status'];
-            }
-
-            if (in_array('rejected', $statuses, true)) {
-                $newStatus = 'rejected';
-            } else {
-                $allApproved = true;
-                foreach (REQUIRED_PLACEMENT_DOCUMENT_TYPES as $requiredType) {
-                    if (($statuses[$requiredType] ?? null) !== 'approved') {
-                        $allApproved = false;
-                        break;
-                    }
-                }
-                $newStatus = $allApproved ? 'verified' : 'pending';
-            }
-        }
+        $newStatus = placementChecklist($documents)['status'];
     }
 
     $previousStatus = $offer['placement_verification_status'] ?: 'not_submitted';

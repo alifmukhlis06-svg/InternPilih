@@ -53,7 +53,7 @@
         <div class="panel" id="upload-panel" style="display:none;">
           <div class="panel-header"><h3><i class="fas fa-folder-open" style="color:var(--gold);margin-right:8px;"></i>Required Documents</h3></div>
           <div class="panel-body">
-            <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">Include the role's actual duties in the offer letter or agreement so your assigned coordinator can assess placement suitability. Uploading documents leaves verification pending until the coordinator reviews them.</p>
+            <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">Pre-internship placement checklist: upload either a completed BLI-02 or an organisation acceptance letter, plus the signed UiTM LI agreement and signed Aku Janji. The company agreement is optional and does not replace the UiTM agreement. The coordinator reviews completeness and signatures; uploading alone is not approval.</p>
             <div style="display:grid;gap:14px;" id="docs-list-container">
               <!-- Dynamically populated document rows -->
             </div>
@@ -85,7 +85,7 @@
             </div>
             <div style="display:grid;gap:8px;">
               <div style="display:flex;justify-content:space-between;"><span style="color:var(--text2);">Start Date</span><strong id="side-start"></strong></div>
-              <div style="display:flex;justify-content:space-between;"><span style="color:var(--text2);">Duration</span><strong id="side-duration">6 Months</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--text2);">Duration</span><strong id="side-duration" data-schedule-duration>14 weeks</strong></div>
               <div style="display:flex;justify-content:space-between;"><span style="color:var(--text2);">Allowance</span><strong id="side-allowance"></strong></div>
               <div style="display:flex;justify-content:space-between;"><span style="color:var(--text2);">Mode</span><strong id="side-mode"></strong></div>
               <div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:var(--text2);">Verification</span><span id="side-verification"></span></div>
@@ -133,11 +133,13 @@ let documentsLoading = true;
 let documentUploads = 0;
 
 const docTypes = [
-  { key: 'offer_letter', name: 'Offer Letter / Acceptance Confirmation', required: true, icon: 'fa-file-contract', color: 'var(--blue3)' },
-  { key: 'student_id', name: 'Student ID / Matric Card', required: true, icon: 'fa-id-card', color: 'var(--brand)' },
-  { key: 'supervisor_letter', name: 'Supervisor Appointment Letter', required: false, icon: 'fa-user-tie', color: 'var(--purple)' },
-  { key: 'agreement', name: 'Internship Agreement Form', required: true, icon: 'fa-file-signature', color: 'var(--blue3)' }
+  {key:'bli_02', name:'Completed BLI-02 (Borang Jawapan Organisasi)', alternative:true, icon:'fa-file-contract', color:'var(--blue3)'},
+  {key:'offer_letter', name:'Organisation acceptance letter', alternative:true, icon:'fa-file-contract', color:'var(--blue3)'},
+  {key:'uitm_agreement', name:'Signed UiTM LI agreement (Surat Perjanjian LI)', required:true, icon:'fa-file-signature', color:'var(--brand)'},
+  {key:'aku_janji', name:'Signed Aku Janji Pelajar LI', required:true, icon:'fa-file-signature', color:'var(--brand)'},
+  {key:'agreement', name:'Company / legacy agreement', required:false, icon:'fa-file-contract', color:'var(--blue3)'}
 ];
+function checklist() {return window.InternPilihPlacementDocuments.summarize(uploadedDocs);}
 
 async function loadPage(retryCount = 0) {
   if (documentUploads > 0) return;
@@ -212,7 +214,7 @@ async function loadPage(retryCount = 0) {
 }
 
 function updateDocumentCompletion() {
-  const missing = docTypes.filter(type => type.required && !['pending','approved'].includes(uploadedDocs.find(doc => doc.doc_type === type.key)?.status));
+  const missing = Object.values(checklist().groups).filter(state => !['pending','approved'].includes(state));
   document.getElementById('finishDocuments').disabled = documentsLoading || documentUploads > 0 || !acceptedOffer || missing.length > 0;
   document.getElementById('documentCompletionHint').textContent = missing.length ? 'Upload or replace all required files before finishing.' : '';
 }
@@ -223,9 +225,9 @@ function renderDocs() {
   container.innerHTML = '';
   sidebarStatus.innerHTML = '';
 
-  let requiredCount = 0;
-  let verifiedCount = 0;
-  let uploadedCount = 0;
+  const summary = checklist();
+  const requiredCount = 3;
+  const verifiedCount = summary.approved;
   const placementStatus = acceptedOffer?.placement_verification_status || 'not_submitted';
   const placementLabels = {
     not_submitted: '<span class="badge badge-pending">Not submitted</span>',
@@ -235,26 +237,26 @@ function renderDocs() {
   };
   document.getElementById('side-verification').innerHTML = placementLabels[placementStatus] || placementLabels.not_submitted;
 
-  docTypes.forEach(t => {
-    if (t.required) requiredCount++;
-    const doc = uploadedDocs.find(d => d.doc_type === t.key);
+  const legacyTypes = ['student_id','supervisor_letter','other'].filter(key => summary.latest[key]).map(key => ({key,name:window.InternPilihPlacementDocuments.labels[key],icon:'fa-file',color:'var(--text2)'}));
+  [...docTypes,...legacyTypes].forEach(t => {
+    const doc = summary.latest[t.key];
 
     let statusBadge = '<span class="badge" style="background:var(--bg);border:1px solid var(--border);color:var(--text2);">Not Uploaded</span>';
     let cardBorder = 'var(--border)';
     let innerHtml = '';
 
     if (doc) {
-      if (t.required) uploadedCount++;
       if (doc.status === 'approved') {
-        if (t.required) verifiedCount++;
         statusBadge = '<span class="badge badge-verified">Verified</span>';
         cardBorder = 'rgba(59,130,246,.3)';
         innerHtml = `
-          <div style="display:flex;align-items:center;gap:10px;padding:10px;background:rgba(59,130,246,.05);border:1px solid rgba(59,130,246,.2);border-radius:8px;font-size:12px;margin-top:12px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px;background:rgba(59,130,246,.05);border:1px solid rgba(59,130,246,.2);border-radius:8px;font-size:12px;margin-top:12px;">
             <i class="fas fa-file-pdf" style="color:var(--blue3);"></i>
             <span data-document-file-name style="word-break:break-all;"></span>
-            <span style="margin-left:auto;font-size:11px;color:var(--text2);">Verified by admin</span>
+            <span style="margin-left:auto;font-size:11px;color:var(--text2);">Approved by coordinator</span>
             <a class="btn btn-outline btn-sm" href="../api/document-file.php?id=${encodeURIComponent(doc.id)}" target="_blank" rel="noopener"><i class="fas fa-download"></i> View</a>
+            <button class="btn btn-outline btn-sm" onclick="triggerUpload('input-${t.key}')">Replace</button>
+            <input type="file" id="input-${t.key}" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="uploadFile(this, '${t.key}')">
           </div>
         `;
       } else if (doc.status === 'rejected') {
@@ -262,7 +264,7 @@ function renderDocs() {
         cardBorder = 'rgba(239,68,68,.3)';
         innerHtml = `
           <div style="color:var(--red);font-size:11px;margin:8px 0;">Rejected reason: <span data-document-reject-reason></span></div>
-          <div class="upload-area" style="padding:20px;" onclick="triggerUpload('input-${t.key}')">
+          <div class="upload-area" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" style="padding:20px;" onclick="triggerUpload('input-${t.key}')">
             <i class="fas fa-cloud-upload-alt" style="font-size:24px;"></i>
             <p style="font-size:12px;"><span>Click to re-upload</span></p>
             <input type="file" id="input-${t.key}" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="uploadFile(this, '${t.key}')">
@@ -273,7 +275,7 @@ function renderDocs() {
         statusBadge = '<span class="badge badge-pending">Pending Approval</span>';
         cardBorder = 'rgba(245,158,11,.3)';
         innerHtml = `
-          <div style="display:flex;align-items:center;gap:10px;padding:10px;background:rgba(245,158,11,.05);border:1px solid rgba(245,158,11,.2);border-radius:8px;font-size:12px;margin-top:12px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px;background:rgba(245,158,11,.05);border:1px solid rgba(245,158,11,.2);border-radius:8px;font-size:12px;margin-top:12px;">
             <i class="fas fa-file-pdf" style="color:var(--gold);"></i>
             <span data-document-file-name style="word-break:break-all;"></span>
             <a class="btn btn-outline btn-sm" href="../api/document-file.php?id=${encodeURIComponent(doc.id)}" target="_blank" rel="noopener"><i class="fas fa-download"></i> View</a>
@@ -284,7 +286,7 @@ function renderDocs() {
       }
     } else {
       innerHtml = `
-        <div class="upload-area" style="padding:20px;margin-top:12px;" onclick="triggerUpload('input-${t.key}')">
+        <div class="upload-area" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" style="padding:20px;margin-top:12px;" onclick="triggerUpload('input-${t.key}')">
           <i class="fas fa-cloud-upload-alt" style="font-size:24px;"></i>
           <p style="font-size:12px;"><span>Click to upload</span></p>
           <input type="file" id="input-${t.key}" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="uploadFile(this, '${t.key}')">
@@ -300,7 +302,7 @@ function renderDocs() {
       <div class="document-card-head">
         <div class="document-card-main">
           <div class="document-card-icon" style="color:${t.color};"><i class="fas ${t.icon}"></i></div>
-          <div><p style="font-weight:600;font-size:13px;">${t.name}</p><p style="font-size:11px;color:var(--text2);">${t.required ? 'Required' : 'Optional'} - PDF / JPG</p></div>
+          <div><p style="font-weight:600;font-size:13px;">${t.name}</p><p style="font-size:11px;color:var(--text2);">${t.alternative ? 'Acceptance evidence — upload either this OR the other acceptance option' : t.required ? 'Required — signed document' : 'Optional; not required for placement verification'} - PDF / JPG / PNG</p></div>
         </div>
         ${statusBadge}
       </div>
@@ -311,6 +313,9 @@ function renderDocs() {
       if (fileName) fileName.textContent = String(doc.file_name || 'Document');
       const rejectReason = div.querySelector('[data-document-reject-reason]');
       if (rejectReason) rejectReason.textContent = String(doc.reject_reason || 'Blurry / incorrect file');
+    }
+    if (doc?.review_reason || doc?.reject_reason) {
+      const note=document.createElement('p');note.style.cssText='font-size:12px;margin-top:10px;overflow-wrap:anywhere';note.textContent='Review reason: '+(doc.review_reason || doc.reject_reason);div.appendChild(note);
     }
     container.appendChild(div);
 
@@ -331,11 +336,12 @@ function renderDocs() {
   // Update alert bar warnings
   const alertBar = document.getElementById('alert-bar');
   const alertText = document.getElementById('alert-text');
-  const pendingDocs = docTypes.filter(t => t.required && !uploadedDocs.find(d => d.doc_type === t.key && d.status === 'approved'));
+  const pendingDocs = Object.entries(summary.groups).filter(([,state]) => state !== 'approved');
 
   if (pendingDocs.length > 0) {
     alertBar.style.display = 'flex';
-    alertText.innerHTML = `<strong>Action Required:</strong> Please upload the required documents (${pendingDocs.map(p => p.name.split(' / ')[0]).join(', ')}) for verification.`;
+    alertBar.className = 'alert alert-warning';
+    alertText.textContent = summary.uploaded === 3 ? 'Required files are uploaded. Coordinator review is pending.' : 'Upload or replace the required files: BLI-02 OR organisation acceptance letter, signed UiTM LI agreement, and signed Aku Janji.';
   } else {
     alertBar.style.display = 'flex';
     alertBar.className = 'alert alert-success';
@@ -424,7 +430,7 @@ function uploadDocumentWithProgress(formData, onProgress) {
 function submitDocs() {
   updateDocumentCompletion();
   if (document.getElementById('finishDocuments').disabled) return;
-  const verified = docTypes.filter(type => type.required).every(type => uploadedDocs.find(doc => doc.doc_type === type.key)?.status === 'approved');
+  const verified = checklist().approved === 3;
   document.getElementById('documentReceiptTitle').textContent = verified ? 'Required Files Approved' : 'Required Files Uploaded';
   document.getElementById('documentReceiptMessage').textContent = verified ? 'All required uploaded files are approved. See the placement verification status for your placement.' : 'All required files are saved. Coordinator review is still pending; this is not placement verification.';
   document.getElementById('submitModal').classList.add('open');
@@ -447,7 +453,7 @@ window.addEventListener('storage', function (event) {
   if (event.key === 'internpilih:offers-updated' || event.key === 'internpilih:placement-changed') loadPage();
 });
 </script>
-<script src="../assets/js/app.js?v=9c53e98404e5"></script>
+<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
 </body>
 </html>
 
