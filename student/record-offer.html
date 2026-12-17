@@ -155,11 +155,11 @@
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="offerDate">Offer Date Received *</label>
-              <input type="date" class="form-control" id="offerDate" data-schedule-value="internship_application_open">
+              <input type="date" class="form-control" id="offerDate">
             </div>
             <div class="form-group">
               <label class="form-label" for="deadline">Response Deadline *</label>
-              <input type="date" class="form-control" id="deadline" data-schedule-value="main_offer_deadline">
+              <input type="date" class="form-control" id="deadline" aria-describedby="responseDeadlineHint"><p id="responseDeadlineHint" role="status" style="font-size:12px;color:var(--text2);margin-top:8px;overflow-wrap:anywhere;">Response is limited by the organisation deadline, the response period and proposed placement confirmation deadline.</p>
             </div>
           </div>
           <div class="form-row">
@@ -271,8 +271,24 @@ async function restoreOfferDraft() {
     showToast('Draft restored. Review company details and dates before submitting.', 'info');
   } catch (_) { showToast('This browser draft could not be restored. No offer was submitted.', 'error'); }
 }
+let recordSchedule = null;
+function syncOfferDates(reset = false) {
+  if (!recordSchedule) return;
+  const {schedule,current_date,actions} = recordSchedule;
+  const received=document.getElementById('offerDate'),deadline=document.getElementById('deadline');
+  if (reset || !received.value) received.value=current_date;
+  received.min=schedule.internship_application_open; received.max=[current_date,schedule.main_offer_deadline].sort()[0];
+  const period=new Date(received.value+'T12:00:00Z');period.setUTCDate(period.getUTCDate()+Number(schedule.offer_response_period_days));
+  const maximum=[period.toISOString().slice(0,10),schedule.placement_confirmation_deadline].sort()[0];
+  deadline.min=received.value;deadline.max=maximum;
+  if(reset || !deadline.value || deadline.value>maximum) deadline.value=maximum;
+  document.getElementById('responseDeadlineHint').textContent=recordSchedule.response_rule+' Maximum for this offer: '+maximum+' (Malaysia time).';
+  document.querySelector('[onclick="submitOffer()"]').disabled=!actions.record.open;
+}
+window.addEventListener('internpilih:schedule',e=>{recordSchedule=e.detail;syncOfferDates(true);});
+document.getElementById('offerDate').addEventListener('change',()=>syncOfferDates());
 function localDateValue(date) {
-  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).map(p=>[p.type,p.value]));return `${parts.year}-${parts.month}-${parts.day}`;
 }
 function startAnotherOffer() {
   document.getElementById('successModal').classList.remove('open');
@@ -282,6 +298,7 @@ function startAnotherOffer() {
   document.getElementById('offerDate').value = localDateValue(new Date());
   const deadline = new Date(); deadline.setDate(deadline.getDate() + 14);
   document.getElementById('deadline').value = localDateValue(deadline);
+  syncOfferDates(true);
   clearFile();
   document.getElementById('companyPickerButton').focus();
 }
@@ -294,7 +311,7 @@ document.getElementById('deadline').value = localDateValue(deadlineDate);
 
 // The final loader below keeps the manual option and fallback companies intact.
 </script>
-<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
+<script src="../assets/js/app.js?v=ab886f142181"></script>
 <script>
 async function loadRecordCompanies() {
   const selected = document.getElementById('companyId').value;
@@ -521,6 +538,8 @@ window.submitOffer = async function () {
     return;
   }
 
+  if (recordSchedule && !recordSchedule.actions.record.open) {alert(recordSchedule.actions.record.message);return;}
+  if (recordSchedule && deadline > document.getElementById('deadline').max) {alert('Response deadline cannot exceed '+document.getElementById('deadline').max+' (Malaysia time).');return;}
   offerSubmissionPending = true;
   const button = document.querySelector('[onclick="submitOffer()"]');
   const originalLabel = button.innerHTML;

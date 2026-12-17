@@ -28,11 +28,12 @@ if (!$studentStmt->get_result()->fetch_assoc()) {
 requireCoordinatorStudent((int)$user['id'], $studentId);
 
 $responseDays = offerResponsePeriodDays();
+$effectiveResponseDeadline = offerResponseDeadlineSql('');
 $offerStmt = db()->prepare("
     SELECT
         status,
-        CURRENT_DATE - offer_date AS offer_age_days,
-        GREATEST(CURRENT_DATE - (offer_date + {$responseDays}), 0) AS overdue_days
+        (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date - offer_date AS offer_age_days,
+        GREATEST((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date - {$effectiveResponseDeadline}, 0) AS overdue_days
     FROM offers
     WHERE student_id = ?
     ORDER BY offer_date ASC

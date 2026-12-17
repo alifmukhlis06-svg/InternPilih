@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/placement-deadlines.php';
+
 // Shared rules for automatically flagging students with unresolved offers.
 
 const DEFAULT_OFFER_RESPONSE_PERIOD_DAYS = 14;
@@ -76,4 +78,12 @@ function offerFlagReasons(int $pendingCount, int $overduePendingCount): array {
         $reasons[] = 'response_period_exceeded';
     }
     return $reasons;
+}
+
+// Shared by offers, dashboards, reports and notification recipient checks.
+function offerResponseDeadlineSql(string $alias = 'o'): string {
+    if (!preg_match('/^[a-z_]*$/', $alias)) throw new InvalidArgumentException('Invalid SQL alias');
+    $prefix = $alias === '' ? '' : $alias . '.';
+    $days = offerResponsePeriodDays();
+    return "LEAST({$prefix}deadline, {$prefix}offer_date + {$days}, (SELECT setting_value::date FROM system_settings WHERE setting_key='placement_confirmation_deadline'))";
 }

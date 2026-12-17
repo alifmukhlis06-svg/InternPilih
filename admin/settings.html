@@ -57,7 +57,7 @@
               <input class="form-control settings-number" id="responsePeriodDays" type="number" min="1" max="90" step="1" inputmode="numeric" aria-describedby="responsePeriodHelp">
               <button class="btn btn-primary" id="saveResponsePeriod" type="button" onclick="saveResponsePeriod()"><i class="fas fa-save" aria-hidden="true"></i> Save setting</button>
             </div>
-            <p class="settings-help" id="responsePeriodHelp">Enter a whole number from 1 to 90 days.</p>
+            <p class="settings-help" id="responsePeriodHelp">Enter a whole number from 1 to 90 days. This maximum is shortened by an earlier organisation deadline or proposed placement confirmation deadline; it never extends either deadline.</p>
             <p class="settings-status" id="responsePeriodStatus" role="status" aria-live="polite">Loading current setting...</p>
           </div>
         </section>
@@ -68,7 +68,7 @@
           <div class="panel-body">
             <p class="settings-copy" data-schedule-label="semester">Loading semester...</p>
             <div class="detail-list">
-              <div class="detail-row"><span>Offer deadline</span><strong data-schedule-key="main_offer_deadline">Loading...</strong></div>
+              <div class="detail-row"><span>Record an offer by</span><strong data-schedule-key="main_offer_deadline">Loading...</strong></div>
               <div class="detail-row"><span>Placement confirmation</span><strong data-schedule-key="placement_confirmation_deadline">Loading...</strong></div>
               <div class="detail-row"><span>Documents complete</span><strong data-schedule-key="document_completion_deadline">Loading...</strong></div>
             </div>
@@ -85,6 +85,6 @@
     </div>
   </div>
 </div>
-<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
+<script src="../assets/js/app.js?v=ab886f142181"></script>
 </body>
 </html>

@@ -43,7 +43,7 @@
     <div><h1>Announcements & Reminders</h1><p style="font-size:12px;color:var(--text2);">Send notifications and reminders to students</p></div>
   </div>
 
-  <div class="content fade-in">
+  <div class="content fade-in"><div data-preplacement-deadlines></div>
   <div class="page-grid wide-aside">
 
       <!-- COMPOSE -->
@@ -163,7 +163,7 @@
 
 <script>
 const templates={
-  deadline:{subject:'REMINDER: Internship Document Submission Deadline – 31 Jan 2027',msg:'Dear Students,\n\nThis is a reminder that all internship-related documents (Acceptance Confirmation Letter, Internship Agreement Form) must be submitted through the InternPilih system by 31 January 2027.\n\nFailure to submit on time may result in placement cancellation.\n\nPlease log in and upload your documents immediately.\n\nThank you.'},
+  deadline:{subject:'Proposed InternPilih placement document deadline',msg:''},
   response:{subject:'ACTION REQUIRED: Respond to Your Pending Internship Offers',msg:'Dear Students,\n\nOur records show that you currently have one or more pending internship offers that have not been responded to. Please log in to InternPilih and either accept or formally reject all pending offers as soon as possible.\n\nDelaying your response affects other students and damages our university\'s professional reputation with employers.'},
   hoarding:{subject:'ACTION REQUIRED: Pending Internship Offer Flag',msg:'Dear Student,\n\nOur system has flagged your account because you have more than one active pending internship offer, or an offer has remained pending beyond the configured response period.\n\nPlease log in and accept or formally reject your pending offers as soon as possible. Contact the Internship Coordinator if you require assistance.'},
   orientation:{subject:'Internship Orientation Briefing – March 2027 Semester',msg:'Dear Students,\n\nYou are invited to attend the Internship Orientation Briefing for the 15 March–18 June 2027, 14 weeks semester. This session will cover placement procedures, documentation requirements, and your responsibilities during the internship period.\n\nPlease check your university email for the meeting link.'}
@@ -226,7 +226,16 @@ function renderSelectedStudents(){
   </div>`).join('');
   selected.style.display=students.length?'block':'none';
 }
-function loadTemplate(key){
+async function loadTemplate(key){
+  if (['deadline','response','hoarding'].includes(key)) {
+    try {
+      const response=await fetch('../api/schedule.php');if(!response.ok)throw Error('Schedule could not be loaded.');const data=await response.json();
+      const date=new Date(data.schedule.document_completion_deadline+'T12:00:00+08:00').toLocaleDateString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'long',year:'numeric'});
+      const policy=data.deadline_notice+'\n'+data.response_rule;
+      if(key==='deadline') templates.deadline={subject:'REMINDER: Proposed InternPilih document deadline - '+date,msg:'Dear Students,\n\nUpload a completed BLI-02 OR organisation acceptance letter, signed UiTM LI agreement and signed Aku Janji by '+date+', 11:59 pm Malaysia time. Uploading is not coordinator approval. Coordinators can continue reviewing files after the upload cutoff.\n\n'+policy};
+      else templates[key]={...templates[key],msg:'Dear Students,\n\nPlease review pending offers. Record offers by '+data.schedule.main_offer_deadline+' and confirm one placement by '+data.schedule.placement_confirmation_deadline+' (closing dates in Malaysia time).\n\n'+policy};
+    } catch(error) {alert(error.message);return;}
+  }
   const t=templates[key];
   document.getElementById('annSubject').value=t.subject;
   const signature=coordinatorProfile
@@ -366,7 +375,7 @@ toggleSchedule();
 loadNotificationMeta().then(restoreAnnouncementDraft);
 loadSentHistory();
 </script>
-<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
+<script src="../assets/js/app.js?v=ab886f142181"></script>
 </body>
 </html>
 

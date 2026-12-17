@@ -105,6 +105,8 @@ if ($method === 'GET') {
 // ── POST — upload document ────────────────────────────────────
 if ($method === 'POST') {
     if ($user['role'] !== 'student') respondError('Students only', 403, 'student_role_required');
+    require_once __DIR__ . '/placement-deadlines.php';
+    requirePlacementWindow('upload');
 
     if (empty($_FILES['file'])) {
         respondError('No file reached the upload endpoint. Select a file and try again.', 422, 'file_missing');

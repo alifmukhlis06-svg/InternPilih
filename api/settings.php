@@ -10,6 +10,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'GET') {
     respond([
         'offer_response_period_days' => offerResponsePeriodDays(),
+        'placement_schedule' => placementSchedulePayload(),
     ]);
 }
 

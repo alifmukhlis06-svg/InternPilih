@@ -44,7 +44,7 @@
     </div>
   </div>
 
-  <div class="content fade-in">
+  <div class="content fade-in"><div data-preplacement-deadlines></div>
     <div class="alert alert-danger" id="offerFlagAlert" style="display:none;margin-bottom:20px;">
       <i class="fas fa-exclamation-triangle"></i>
       <div id="offerFlagText"></div>
@@ -339,7 +339,7 @@ function renderOffers() {
         <p style="font-size:14px;font-weight:600;margin-bottom:8px;">${escapeHtml(o.position)}</p>
         <div class="entity-meta-grid">
           <div><i class="fas fa-calendar" style="margin-right:4px;"></i>Received: ${escapeHtml(o.offer_date || 'N/A')}</div>
-          <div style="${o.status === 'pending' ? 'color:var(--red);font-weight:600;' : ''}"><i class="fas fa-clock" style="margin-right:4px;"></i>Deadline: ${escapeHtml(o.deadline || 'N/A')}</div>
+          <div style="${o.status === 'pending' ? 'color:var(--red);font-weight:600;' : ''}"><i class="fas fa-clock" style="margin-right:4px;"></i>Deadline: ${escapeHtml(o.configured_response_deadline || o.deadline || 'N/A')}</div>
           <div><i class="fas fa-money-bill-wave" style="margin-right:4px;"></i>RM ${escapeHtml(o.allowance || '0')}/month</div>
           <div><i class="fas fa-laptop" style="margin-right:4px;"></i>${escapeHtml(o.work_mode || 'N/A')}</div>
         </div>
@@ -574,7 +574,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   });
 });
 </script>
-<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
+<script src="../assets/js/app.js?v=ab886f142181"></script>
 </body>
 </html>
 

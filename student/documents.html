@@ -131,6 +131,8 @@ let uploadedDocs = [];
 let pageLoadGeneration = 0;
 let documentsLoading = true;
 let documentUploads = 0;
+let documentSchedule = null;
+window.addEventListener('internpilih:schedule',e=>{documentSchedule=e.detail;});
 
 const docTypes = [
   {key:'bli_02', name:'Completed BLI-02 (Borang Jawapan Organisasi)', alternative:true, icon:'fa-file-contract', color:'var(--blue3)'},
@@ -352,11 +354,13 @@ function renderDocs() {
 }
 
 function triggerUpload(id) {
+  if (documentSchedule && !documentSchedule.actions.upload.open) {alert(documentSchedule.actions.upload.message);return;}
   document.getElementById(id).click();
 }
 
 async function uploadFile(input, docType) {
   if (input.files.length === 0) return;
+  if (documentSchedule && !documentSchedule.actions.upload.open) {alert(documentSchedule.actions.upload.message);input.value='';return;}
   if (documentsLoading || documentUploads > 0) { input.value = ''; return; }
   const file = input.files[0];
   const fd = new FormData();
@@ -453,7 +457,7 @@ window.addEventListener('storage', function (event) {
   if (event.key === 'internpilih:offers-updated' || event.key === 'internpilih:placement-changed') loadPage();
 });
 </script>
-<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
+<script src="../assets/js/app.js?v=ab886f142181"></script>
 </body>
 </html>
 

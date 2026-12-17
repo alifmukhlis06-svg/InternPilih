@@ -5,6 +5,8 @@ require_once __DIR__ . '/offer-flags.php';
 
 $user = requireAuth();
 $responsePeriodDays = offerResponsePeriodDays();
+$effectiveResponseDeadline = offerResponseDeadlineSql('o');
+$plainResponseDeadline = offerResponseDeadlineSql('');
 
 /** @return array<int, array<string, mixed>> */
 function summaryRows(string $sql, array $parameters = []): array {
@@ -52,8 +54,8 @@ $students = summaryRows("
         COUNT(o.id) FILTER (WHERE o.status = 'accepted') AS accepted_count,
         COUNT(o.id) FILTER (WHERE o.status = 'rejected') AS rejected_count,
         COUNT(o.id) FILTER (WHERE o.status = 'withdrawn') AS withdrawn_count,
-        COUNT(o.id) FILTER (WHERE o.status = 'pending' AND CURRENT_DATE - o.offer_date > {$responsePeriodDays}) AS overdue_pending_count,
-        MIN(o.offer_date + {$responsePeriodDays}) FILTER (WHERE o.status = 'pending') AS next_response_deadline,
+        COUNT(o.id) FILTER (WHERE o.status = 'pending' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date > {$effectiveResponseDeadline}) AS overdue_pending_count,
+        MIN({$effectiveResponseDeadline}) FILTER (WHERE o.status = 'pending') AS next_response_deadline,
         MAX(CASE WHEN o.status = 'accepted' THEN c.name END) AS placement_company,
         MAX(CASE WHEN o.status = 'accepted' THEN c.industry END) AS placement_industry,
         MAX(CASE WHEN o.status = 'accepted' THEN c.allowance END) AS placement_allowance,
@@ -83,8 +85,8 @@ if ($role === 'admin') {
 $offers = summaryRows("
     SELECT
         o.*,
-        o.offer_date + {$responsePeriodDays} AS configured_response_deadline,
-        (o.status = 'pending' AND CURRENT_DATE - o.offer_date > {$responsePeriodDays}) AS response_period_exceeded,
+        {$effectiveResponseDeadline} AS configured_response_deadline,
+        (o.status = 'pending' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date > {$effectiveResponseDeadline}) AS response_period_exceeded,
         u.name AS student_name, sp.matric_id, u.email AS student_email,
         sp.campus, sp.faculty, sp.programme, sp.cgpa,
         c.name AS company_name, c.industry, c.location, c.allowance, c.work_mode, c.hr_email
@@ -278,4 +280,5 @@ respond([
     'applications' => $applications,
     'activity_logs' => $activityLogs,
     'settings' => ['offer_response_period_days' => $responsePeriodDays],
+    'placement_schedule' => placementSchedulePayload(),
 ]);

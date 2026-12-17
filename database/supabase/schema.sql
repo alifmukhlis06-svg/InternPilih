@@ -288,9 +288,9 @@ CREATE INDEX IF NOT EXISTS idx_system_settings_updated_by ON public.system_setti
 
 INSERT INTO public.system_settings (setting_key, setting_value) VALUES
     ('internship_application_open', '2026-11-15'),
-    ('main_offer_deadline', '2026-12-15'),
-    ('placement_confirmation_deadline', '2027-01-15'),
-    ('document_completion_deadline', '2027-02-15'),
+    ('main_offer_deadline', '2027-02-28'),
+    ('placement_confirmation_deadline', '2027-03-04'),
+    ('document_completion_deadline', '2027-03-08'),
     ('internship_start_date', '2027-03-15'),
     ('internship_end_date', '2027-06-18')
 ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value;

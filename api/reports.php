@@ -23,6 +23,8 @@ if (!in_array($report, ['placement', 'offers'], true)) {
 }
 
 $responseDays = offerResponsePeriodDays();
+$effectiveResponseDeadline = offerResponseDeadlineSql('o');
+$plainResponseDeadline = offerResponseDeadlineSql('');
 $coordinatorId = (int)$user['id'];
 $headers = [];
 $rows = [];
@@ -41,7 +43,7 @@ if ($report === 'placement') {
             COUNT(o.id) FILTER (WHERE o.status = 'pending') AS pending_count,
             COUNT(o.id) FILTER (WHERE o.status = 'accepted') AS accepted_count,
             COUNT(o.id) FILTER (WHERE o.status = 'rejected') AS rejected_count,
-            COUNT(o.id) FILTER (WHERE o.status = 'pending' AND CURRENT_DATE - o.offer_date > {$responseDays}) AS overdue_pending_count,
+            COUNT(o.id) FILTER (WHERE o.status = 'pending' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date > {$effectiveResponseDeadline}) AS overdue_pending_count,
             MAX(CASE WHEN o.status = 'accepted' THEN c.name END) AS placement_company,
             MAX(CASE WHEN o.status = 'accepted' THEN c.industry END) AS placement_industry,
             MAX(CASE WHEN o.status = 'accepted' THEN c.allowance END) AS placement_allowance,
@@ -112,7 +114,7 @@ if ($report === 'placement') {
     ];
     $title = 'InternPilih Placement Summary';
     $subtitle = sprintf(
-        '%d students | %d confirmed | %d pending | %d flagged | Response period: %d days',
+        '%d students | %d confirmed | %d pending | %d flagged | Response: up to %d days, capped by organisation/confirmation deadlines (MYT)',
         count($records),
         $confirmed,
         $pending,
@@ -129,11 +131,11 @@ if ($report === 'placement') {
             o.position,
             o.offer_date,
             o.deadline,
-            o.offer_date + {$responseDays} AS configured_response_deadline,
+            {$effectiveResponseDeadline} AS configured_response_deadline,
             o.status,
             o.response_date,
             o.placement_verification_status,
-            (o.status = 'pending' AND CURRENT_DATE - o.offer_date > {$responseDays}) AS response_period_exceeded,
+            (o.status = 'pending' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date > {$effectiveResponseDeadline}) AS response_period_exceeded,
             flags.pending_count,
             flags.overdue_pending_count
         FROM offers o
@@ -144,7 +146,7 @@ if ($report === 'placement') {
             SELECT
                 student_id,
                 COUNT(*) FILTER (WHERE status = 'pending') AS pending_count,
-                COUNT(*) FILTER (WHERE status = 'pending' AND CURRENT_DATE - offer_date > {$responseDays}) AS overdue_pending_count
+                COUNT(*) FILTER (WHERE status = 'pending' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date > {$plainResponseDeadline}) AS overdue_pending_count
             FROM offers
             GROUP BY student_id
         ) flags ON flags.student_id = o.student_id
@@ -175,7 +177,7 @@ if ($report === 'placement') {
             $record['company_name'],
             $record['position'],
             $record['offer_date'],
-            $record['deadline'] ?: $record['configured_response_deadline'],
+            $record['configured_response_deadline'] ?: $record['deadline'],
             ucfirst($record['status']),
             $record['response_date'] ?: '-',
             ucwords(str_replace('_', ' ', $record['placement_verification_status'])),
@@ -201,7 +203,7 @@ if ($report === 'placement') {
     ];
     $title = 'InternPilih Offer-Status Report';
     $subtitle = sprintf(
-        '%d offers | %d pending | %d overdue | Response period: %d days',
+        '%d offers | %d pending | %d overdue | Response: up to %d days, capped by organisation/confirmation deadlines (MYT)',
         count($records),
         $pendingOffers,
         $overdueOffers,

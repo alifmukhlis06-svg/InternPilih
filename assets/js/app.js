@@ -1107,7 +1107,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
     const responseInput = document.getElementById('responsePeriodDays');
     if (responseInput) responseInput.value = responseDays;
     const alert = document.getElementById('riskAlertText');
-    if (alert) alert.innerHTML = `<strong>${risk} ${risk === 1 ? 'student is' : 'students are'} flagged</strong> for having more than one active pending offer or exceeding the ${responseDays}-day response period.`;
+    if (alert) alert.innerHTML = `<strong>${risk} ${risk === 1 ? 'student is' : 'students are'} flagged</strong> for having more than one active pending offer or passing the earliest response deadline (up to ${responseDays} days, capped by organisation and proposed confirmation deadlines in Malaysia time).`;
     const heading = document.getElementById('studentCount');
     if (heading) heading.textContent = '- ' + data.students.length + ' students';
     const riskButton = document.getElementById('riskFilterButton');
@@ -1330,7 +1330,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
     const content = document.getElementById('sModalContent');
     if (content) {
       content.innerHTML = `
-        ${st === 'risk' ? `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i><div><strong>Automatically flagged:</strong> ${esc(flagReasonText(s))}. The configured response period is ${Number(monitoringData.settings?.offer_response_period_days || 14)} days.</div></div>` : ''}
+        ${st === 'risk' ? `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i><div><strong>Automatically flagged:</strong> ${esc(flagReasonText(s))}. The response period is up to ${Number(monitoringData.settings?.offer_response_period_days || 14)} days, capped by the organisation deadline and proposed placement confirmation deadline (Malaysia time).</div></div>` : ''}
         ${st === 'risk' ? '<div id="aiRiskAssessment" style="display:none;margin-bottom:16px;"></div>' : ''}
         <div class="responsive-pair" style="gap:14px;font-size:13px;margin-bottom:16px;">
           <div><span style="color:var(--text2);">Faculty</span><br><strong>${esc(s.faculty || '-')}</strong></div>
@@ -1401,7 +1401,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
     if (reportSubtitle) reportSubtitle.textContent = `${total} students across ${new Set(data.students.map(s => s.faculty).filter(Boolean)).size} faculties · Live placement data`;
     const answered = data.offers.filter(o => ['accepted', 'rejected', 'withdrawn'].includes(o.status));
     const awaiting = data.offers.filter(o => o.status === 'pending').length;
-    const onTime = answered.filter(o => o.response_date && o.response_date <= (o.deadline || o.configured_response_deadline)).length;
+    const onTime = answered.filter(o => o.response_date && o.response_date <= (o.configured_response_deadline || o.deadline)).length;
     const late = answered.length - onTime;
     const allOffers = data.offers.length;
     const portion = count => allOffers ? Math.round(count / allOffers * 100) : 0;
@@ -2156,8 +2156,15 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
     const valueTargets = document.querySelectorAll('[data-schedule-value]');
     const semesterTargets = document.querySelectorAll('[data-schedule-label="semester"]');
     const durationTargets = document.querySelectorAll('[data-schedule-duration]');
-    if (!textTargets.length && !valueTargets.length && !semesterTargets.length && !durationTargets.length) return;
+    let notice=document.querySelector('[data-preplacement-deadlines]');
+    if (!textTargets.length && !valueTargets.length && !semesterTargets.length && !durationTargets.length && !notice) return;
     const data = await apiGet('/api/schedule.php');
+    window.internPilihPlacementSchedule = data;
+    if (!notice) {notice=document.createElement('div');notice.dataset.preplacementDeadlines='';document.querySelector('.content')?.prepend(notice);}
+    notice.className='alert alert-info';notice.style.cssText='display:block;overflow-wrap:anywhere';
+    const dateText=value=>new Date(value+'T12:00:00+08:00').toLocaleDateString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',year:'numeric'});
+    notice.textContent=data.deadline_notice+' Record an offer by '+dateText(data.schedule.main_offer_deadline)+'; confirm one placement by '+dateText(data.schedule.placement_confirmation_deadline)+'; upload required documents by '+dateText(data.schedule.document_completion_deadline)+'. '+data.response_rule+' '+Object.values(data.actions).filter(a=>!a.open).map(a=>a.message).join(' ');
+    window.dispatchEvent(new CustomEvent('internpilih:schedule',{detail:data}));
     durationTargets.forEach(element => {if ('value' in element) element.value = `${data.duration_weeks} weeks`; else element.textContent = `${data.duration_weeks} weeks`;});
     textTargets.forEach(element => {
       const value = data.schedule?.[element.dataset.scheduleKey];

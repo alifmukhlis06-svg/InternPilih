@@ -66,12 +66,12 @@
     </section>
 
     <section class="panel student-schedule-panel" aria-labelledby="student-schedule-title">
-      <div class="panel-header"><div><span class="panel-eyebrow">Semester timeline</span><h3 id="student-schedule-title"><i class="fas fa-calendar-check" aria-hidden="true"></i>Internship Schedule</h3></div><span class="student-semester" data-schedule-label="semester">15 March–18 June 2027, 14 weeks</span></div>
+      <div class="panel-header"><div><span class="panel-eyebrow">Proposed InternPilih placement deadlines</span><h3 id="student-schedule-title"><i class="fas fa-calendar-check" aria-hidden="true"></i>Internship Schedule</h3></div><span class="student-semester" data-schedule-label="semester">15 March–18 June 2027, 14 weeks</span></div>
       <div class="panel-body schedule-grid">
         <div class="schedule-item"><span>Application / offer preparation</span><strong data-schedule-key="internship_application_open">15 Nov 2026</strong></div>
-        <div class="schedule-item"><span>Main company / offer deadline</span><strong data-schedule-key="main_offer_deadline">15 Dec 2026</strong></div>
-        <div class="schedule-item"><span>Final placement confirmation</span><strong data-schedule-key="placement_confirmation_deadline">15 Jan 2027</strong></div>
-        <div class="schedule-item"><span>Required documents complete</span><strong data-schedule-key="document_completion_deadline">15 Feb 2027</strong></div>
+        <div class="schedule-item"><span>Record an offer by</span><strong data-schedule-key="main_offer_deadline">28 Feb 2027</strong></div>
+        <div class="schedule-item"><span>Final placement confirmation</span><strong data-schedule-key="placement_confirmation_deadline">4 Mar 2027</strong></div>
+        <div class="schedule-item"><span>Required documents complete</span><strong data-schedule-key="document_completion_deadline">8 Mar 2027</strong></div>
         <div class="schedule-item"><span>Internship begins</span><strong data-schedule-key="internship_start_date">15 Mar 2027</strong></div>
         <div class="schedule-item"><span>Internship ends</span><strong data-schedule-key="internship_end_date">18 Jun 2027</strong></div>
       </div>
@@ -337,7 +337,7 @@ async function loadDashboard() {
       tr.innerHTML = `
         <td><strong>${o.company_name}</strong><br><small style="color:var(--text2);">${o.location || ''}</small></td>
         <td>${o.position}</td>
-        <td><span style="${o.status === 'pending' ? 'color:var(--red);font-weight:600;' : ''}">${o.deadline || 'N/A'}</span></td>
+        <td><span style="${o.status === 'pending' ? 'color:var(--red);font-weight:600;' : ''}">${o.configured_response_deadline || o.deadline || 'N/A'}</span></td>
         <td>${statusBadges[o.status] || o.status}</td>
         <td class="offer-actions-cell"><div class="offer-actions">${actionHtml}</div></td>
       `;
@@ -403,7 +403,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 </script>
-<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
+<script src="../assets/js/app.js?v=ab886f142181"></script>
 </body>
 </html>
 

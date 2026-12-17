@@ -68,7 +68,7 @@
       <div class="topbar-right"><a href="notifications.html" class="notif-btn"><i class="fas fa-bell"></i><span class="notif-dot"></span></a></div>
     </div>
 
-    <div class="content fade-in">
+    <div class="content fade-in"><div data-preplacement-deadlines></div>
       <div class="alert alert-info"><i class="fas fa-info-circle"></i><div>Select one pending offer to accept. Uploading an agreement form here is optional; you can submit it later from Upload Docs.</div></div>
       <div id="existingPlacementAlert" class="alert alert-warning" style="display:none;"><i class="fas fa-triangle-exclamation"></i><div id="existingPlacementText"></div></div>
 
@@ -105,7 +105,7 @@
                 <div class="summary-row"><span>Agreement</span><strong id="summaryAgreement">Not attached</strong></div>
                 <label class="check-row" style="margin-top:16px;"><input type="checkbox" id="confirmCheck"><span>I confirm that I have reviewed this offer and intend to accept this internship placement.</span></label>
                 <div class="info-note success" style="margin-top:14px;"><strong>Important</strong><br>Once accepted, changing to another company requires coordinator approval.</div>
-                <button type="button" class="btn btn-success" id="acceptButton" style="width:100%;justify-content:center;margin-top:16px;" disabled><i class="fas fa-check"></i> Confirm Acceptance</button>
+                <button type="button" class="btn btn-success" id="acceptButton" aria-describedby="acceptDeadlineHint" style="width:100%;justify-content:center;margin-top:16px;" disabled><i class="fas fa-check"></i> Confirm Acceptance</button><p id="acceptDeadlineHint" role="status" style="font-size:12px;margin-top:8px;overflow-wrap:anywhere;"></p>
               </div>
             </div>
           </div>
@@ -155,7 +155,7 @@
         const disabled = Boolean(existingPlacement);
         return '<button type="button" class="offer-choice' + (selectedOffer && Number(selectedOffer.id) === Number(offer.id) ? ' selected' : '') + '" data-offer-id="' + Number(offer.id) + '"' + (disabled ? ' disabled' : '') + '>' +
           '<div class="offer-choice-head"><div class="offer-company"><div class="offer-icon"><i class="fas fa-building"></i></div><div style="min-width:0;"><p style="font-size:14px;font-weight:700;">' + escapeHtml(offer.company_name) + '</p><p style="font-size:12px;color:var(--text2);margin-top:2px;">' + escapeHtml(offer.position) + '</p></div></div><span class="badge badge-pending">Pending</span></div>' +
-          '<div class="offer-meta"><span><i class="fas fa-location-dot"></i> ' + escapeHtml(offer.location || 'Not specified') + '</span><span><i class="fas fa-money-bill-wave"></i> ' + escapeHtml(formatMoney(offer.allowance)) + '</span><span><i class="fas fa-calendar"></i> Offered ' + escapeHtml(offer.offer_date || '-') + '</span><span><i class="fas fa-clock"></i> Due ' + escapeHtml(offer.deadline || '-') + '</span></div></button>';
+          '<div class="offer-meta"><span><i class="fas fa-location-dot"></i> ' + escapeHtml(offer.location || 'Not specified') + '</span><span><i class="fas fa-money-bill-wave"></i> ' + escapeHtml(formatMoney(offer.allowance)) + '</span><span><i class="fas fa-calendar"></i> Offered ' + escapeHtml(offer.offer_date || '-') + '</span><span><i class="fas fa-clock"></i> Due ' + escapeHtml(offer.configured_response_deadline || offer.deadline || '-') + '</span></div></button>';
       }).join('');
 
       list.querySelectorAll('[data-offer-id]').forEach(function (button) {
@@ -179,8 +179,13 @@
       updateAcceptButton();
     }
 
+    window.addEventListener('internpilih:schedule',()=>updateAcceptButton());
     function updateAcceptButton() {
-      document.getElementById('acceptButton').disabled = !selectedOffer || !document.getElementById('confirmCheck').checked || Boolean(existingPlacement);
+      const schedule=window.internPilihPlacementSchedule;
+      const expired=selectedOffer && schedule && schedule.current_date>(selectedOffer.configured_response_deadline || selectedOffer.deadline);
+      const closed=schedule && !schedule.actions.confirm.open;
+      document.getElementById('acceptDeadlineHint').textContent=closed?schedule.actions.confirm.message:expired?'This offer response deadline has passed (Malaysia time). Contact your coordinator.':'';
+      document.getElementById('acceptButton').disabled = closed || expired || !selectedOffer || !document.getElementById('confirmCheck').checked || Boolean(existingPlacement);
     }
 
     function setFile(file) {
@@ -309,6 +314,6 @@
       loadOffers();
     });
   </script>
-<script src="../assets/js/app.js?v=e5b42f912ebf"></script>
+<script src="../assets/js/app.js?v=ab886f142181"></script>
 </body>
 </html>

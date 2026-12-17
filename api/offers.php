@@ -10,6 +10,8 @@ $user   = requireAuth();
 $method = $_SERVER['REQUEST_METHOD'];
 $id     = (int)($_GET['id'] ?? 0);
 $responsePeriodDays = offerResponsePeriodDays();
+$effectiveResponseDeadline = offerResponseDeadlineSql('o');
+$plainResponseDeadline = offerResponseDeadlineSql('');
 
 // ── GET — list offers ─────────────────────────────────────────
 if ($method === 'GET') {
@@ -17,8 +19,8 @@ if ($method === 'GET') {
         // Student sees only their own offers
         $stmt = db()->prepare("
             SELECT o.*,
-                o.offer_date + {$responsePeriodDays} AS configured_response_deadline,
-                (o.status = 'pending' AND CURRENT_DATE - o.offer_date > {$responsePeriodDays}) AS response_period_exceeded,
+                {$effectiveResponseDeadline} AS configured_response_deadline,
+                (o.status = 'pending' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date > {$effectiveResponseDeadline}) AS response_period_exceeded,
                 c.name AS company_name, c.industry, c.location, c.allowance, c.work_mode, c.hr_email
             FROM offers o
             JOIN companies c ON c.id = o.company_id
@@ -30,8 +32,8 @@ if ($method === 'GET') {
         // Employer sees offers for their company
         $stmt = db()->prepare("
             SELECT o.*,
-                o.offer_date + {$responsePeriodDays} AS configured_response_deadline,
-                (o.status = 'pending' AND CURRENT_DATE - o.offer_date > {$responsePeriodDays}) AS response_period_exceeded,
+                {$effectiveResponseDeadline} AS configured_response_deadline,
+                (o.status = 'pending' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date > {$effectiveResponseDeadline}) AS response_period_exceeded,
                 c.name AS company_name, c.industry, c.location, c.allowance, c.work_mode, c.hr_email, u.name AS student_name, s.matric_id, u.email AS student_email, s.faculty, s.programme, s.cgpa
             FROM offers o
             JOIN companies c ON c.id = o.company_id
@@ -45,8 +47,8 @@ if ($method === 'GET') {
         // Coordinators see offers for students in their programme.
         $stmt = db()->prepare("
             SELECT o.*,
-                o.offer_date + {$responsePeriodDays} AS configured_response_deadline,
-                (o.status = 'pending' AND CURRENT_DATE - o.offer_date > {$responsePeriodDays}) AS response_period_exceeded,
+                {$effectiveResponseDeadline} AS configured_response_deadline,
+                (o.status = 'pending' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date > {$effectiveResponseDeadline}) AS response_period_exceeded,
                 c.name AS company_name, c.industry, c.location, c.allowance, c.work_mode, c.hr_email, u.name AS student_name, s.matric_id, u.email AS student_email, s.faculty, s.programme, s.cgpa
             FROM offers o
             JOIN companies c ON c.id = o.company_id
@@ -65,6 +67,7 @@ if ($method === 'GET') {
 // ── POST — create offer ───────────────────────────────────────
 if ($method === 'POST') {
     if ($user['role'] !== 'student') respond(['error' => 'Students only'], 403);
+    requirePlacementWindow('record');
     $d = body();
 
     $companyId = (int)($d['company_id'] ?? 0);
@@ -93,13 +96,16 @@ if ($method === 'POST') {
             respond(['error' => 'Offer, response, and internship start dates must be valid dates.'], 422);
         }
     }
+    if ($offerDate > placementNow()->format('Y-m-d')) respondError('The offer received date cannot be in the future (Malaysia time).', 422, 'future_offer_date');
     if ($offerDate < ($cycle['internship_application_open'] ?? '')
         || $offerDate > ($cycle['main_offer_deadline'] ?? '9999-12-31')) {
         respond(['error' => 'Offer dates must fall within the configured preparation period.'], 422);
     }
-    if ($deadline < $offerDate || $deadline > ($cycle['placement_confirmation_deadline'] ?? '9999-12-31')) {
-        respond(['error' => 'The response deadline must be on or after the offer date and no later than final placement confirmation.'], 422);
+    if ($deadline < $offerDate) {
+        respondError('The response deadline must be on or after the offer received date.', 422, 'response_deadline_before_offer');
     }
+    $maximumResponseDate = placementResponseDeadline(['offer_date'=>$offerDate], placementSchedule());
+    if ($deadline > $maximumResponseDate) respondError('Response deadline must be no later than ' . $maximumResponseDate . ' (Malaysia time): the earlier of the configured response period or proposed placement confirmation deadline. A late offer has a shorter response window; deadlines are not extended.', 422, 'response_deadline_exceeds_limit', ['maximum_response_deadline'=>$maximumResponseDate]);
     if ($internshipStartDate !== ($cycle['internship_start_date'] ?? '')) {
         respond(['error' => 'The internship start date must match the configured March cycle.'], 422);
     }
@@ -142,7 +148,7 @@ if ($method === 'PUT' && $id) {
     $target = db()->prepare("
         SELECT
             o.id,
-            o.status,
+            o.status, o.offer_date, o.deadline,
             o.position,
             c.name AS company_name,
             c.hr_email,
@@ -171,6 +177,9 @@ if ($method === 'PUT' && $id) {
     }
 
     if ($status === 'accepted') {
+        requirePlacementWindow('confirm');
+        $effectiveDeadline = placementResponseDeadline($offer, placementSchedule());
+        if (placementNow()->format('Y-m-d') > $effectiveDeadline) respondError('This offer response window closed on ' . $effectiveDeadline . ', 11:59 pm Malaysia time. The earliest organisation, response-period or placement-confirmation deadline applies. Contact your coordinator.', 409, 'offer_response_closed', ['effective_response_deadline'=>$effectiveDeadline]);
         $conn = db();
         $conn->begin_transaction();
         try {
@@ -222,7 +231,7 @@ if ($method === 'PUT' && $id) {
                 );
             }
 
-            $today = date('Y-m-d');
+            $today = placementNow()->format('Y-m-d');
             $accept = $conn->prepare("
                 UPDATE offers
                 SET status = 'accepted', response_date = ?, reject_reason = NULL
@@ -275,7 +284,7 @@ if ($method === 'PUT' && $id) {
         ]);
     }
 
-    $today = date('Y-m-d');
+    $today = placementNow()->format('Y-m-d');
     $reason = $status === 'rejected' ? trim((string)($d['reject_reason'] ?? '')) : null;
     $emailDelivery = null;
 

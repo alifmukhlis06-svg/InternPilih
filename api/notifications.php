@@ -48,6 +48,8 @@ function notificationRowsForGroup(string $group, int $coordinatorId, array $reci
         ";
     } elseif ($group === 'risk') {
         $responsePeriodDays = offerResponsePeriodDays();
+        $effectiveResponseDeadline = offerResponseDeadlineSql('o');
+        $plainResponseDeadline = offerResponseDeadlineSql('');
         $sql = "
             SELECT u.id, u.name, u.email
             FROM users u
@@ -56,7 +58,7 @@ function notificationRowsForGroup(string $group, int $coordinatorId, array $reci
             WHERE u.role = 'student' AND s.coordinator_id = {$coordinatorId}
             GROUP BY u.id
             HAVING COUNT(*) FILTER (WHERE o.status = 'pending') > 1
-                OR COUNT(*) FILTER (WHERE o.status = 'pending' AND CURRENT_DATE - o.offer_date > {$responsePeriodDays}) > 0
+                OR COUNT(*) FILTER (WHERE o.status = 'pending' AND (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kuala_Lumpur')::date > {$effectiveResponseDeadline}) > 0
             ORDER BY u.id
         ";
     } else {
