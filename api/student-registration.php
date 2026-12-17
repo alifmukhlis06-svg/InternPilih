@@ -44,6 +44,7 @@ function registrationOptions(): array {
 }
 
 function canonicalAcademicSelection(string $level, string $campus, string $faculty, string $programme, string $code): array {
+    $code = canonicalProgrammeCode($code);
     $stmt = db()->prepare("SELECT c.name AS campus,p.name AS programme,p.unit_name AS faculty,p.level
         FROM academic_offerings o
         JOIN academic_campuses c ON c.name=o.campus_name
@@ -58,6 +59,7 @@ function canonicalAcademicSelection(string $level, string $campus, string $facul
 }
 
 function coordinatorForProgramme(string $campus, string $faculty, string $programme, string $programmeCode = ''): ?int {
+    $programmeCode = canonicalProgrammeCode($programmeCode);
     $stmt = db()->prepare("SELECT user_id FROM (
       SELECT a.user_id FROM admins a JOIN users u ON u.id = a.user_id
         WHERE u.role = 'admin' AND lower(btrim(a.campus)) = lower(?)
@@ -66,9 +68,10 @@ function coordinatorForProgramme(string $campus, string $faculty, string $progra
       SELECT a.user_id FROM academic_coordinator_mappings m
         JOIN admins a ON a.user_id=m.admin_user_id JOIN users u ON u.id=a.user_id
         WHERE u.role='admin' AND m.programme_code=? AND m.campus_name=?
-          AND a.campus=m.campus_name AND a.faculty=m.admin_faculty AND a.programme=m.admin_programme
+          AND a.campus=m.campus_name AND a.faculty=m.admin_faculty AND COALESCE(a.programme,'')=m.admin_programme
+          AND m.admin_faculty=?
     ) matched ORDER BY user_id LIMIT 2");
-    $stmt->execute([$campus, $faculty, $programme, $programmeCode, $campus]);
+    $stmt->execute([$campus, $faculty, $programme, $programmeCode, $campus, $faculty]);
     $rows = $stmt->get_result()->fetch_all();
     return count($rows) === 1 ? (int)$rows[0]['user_id'] : null;
 }
@@ -243,7 +246,7 @@ if ($method === 'GET' && $action === 'requests') {
                 AND lower(btrim(a.programme)) = lower(btrim(r.programme)))
             OR EXISTS (SELECT 1 FROM academic_coordinator_mappings m
                 WHERE m.admin_user_id=a.user_id AND m.programme_code=r.programme_code
-                  AND m.campus_name=r.campus AND m.admin_faculty=a.faculty AND m.admin_programme=a.programme))
+                  AND m.campus_name=r.campus AND m.admin_faculty=a.faculty AND m.admin_faculty=r.faculty AND m.admin_programme=COALESCE(a.programme,'')))
         ORDER BY r.submitted_at DESC");
     $stmt->execute([(int)$coordinator['id']]);
     respond(['requests' => $stmt->get_result()->fetch_all()]);
