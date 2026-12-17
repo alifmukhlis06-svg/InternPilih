@@ -1372,7 +1372,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
         ${st === 'risk' ? '<div id="aiRiskAssessment" style="display:none;margin-bottom:16px;"></div>' : ''}
         <div class="responsive-pair" style="gap:14px;font-size:13px;margin-bottom:16px;">
           <div><span style="color:var(--text2);">Faculty</span><br><strong>${esc(s.faculty || '-')}</strong></div>
-          <div><span style="color:var(--text2);">Programme</span><br><strong>${esc(s.programme || '-')}</strong></div>
+          <div><span style="color:var(--text2);">Programme</span><br><strong>${esc(s.programme_label || s.programme || '-')}</strong></div>
           <div><span style="color:var(--text2);">Campus</span><br><strong>${esc(s.campus || '-')}</strong></div>
           <div><span style="color:var(--text2);">CGPA</span><br><strong>${esc(s.cgpa || '-')}</strong></div>
           <div><span style="color:var(--text2);">Total Offers</span><br><strong>${s.offers_count}</strong></div>
@@ -1805,7 +1805,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
       studentEmail: u.email || '',
       studentPhone: u.phone || '',
       studentCgpa: u.cgpa ?? '',
-      studentProgramme: u.programme || '',
+      studentProgramme: u.programme_label || u.programme || '',
       studentFaculty: u.faculty || '',
       studentCampus: u.campus || 'Not recorded',
       studentCurrentSemester: u.current_semester ? `Semester ${u.current_semester}` : ''
@@ -1839,7 +1839,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
     }
     setText('#studentProfileName', u.name || 'Student');
     setText('#studentProfileMeta', `${u.matric_id || '-'} - ${u.faculty || '-'}`);
-    setText('#studentProfileProgramme', u.programme || 'Programme not recorded');
+    setText('#studentProfileProgramme', u.programme_label || u.programme || 'Programme not recorded');
     const avatar = document.querySelector('.profile-avatar');
     if (avatar) avatar.textContent = initials(u.name);
     const placementBadge = document.getElementById('placementBadge');
@@ -2093,7 +2093,7 @@ function initTabs(tabsSelector, itemsSelector, dataAttr) {
                 <div style="text-align:left;font-size:12px;color:var(--text2);background:var(--bg3);border-radius:10px;padding:12px;margin-top:8px;display:grid;gap:6px;">
                   <div><strong style="color:var(--text);">CGPA:</strong> ${esc(o.cgpa ?? '-')}</div>
                   <div><strong style="color:var(--text);">Faculty:</strong> ${esc(o.faculty || '-')}</div>
-                  <div><strong style="color:var(--text);">Programme:</strong> ${esc(o.programme || '-')}</div>
+                  <div><strong style="color:var(--text);">Programme:</strong> ${esc(o.programme_label || o.programme || '-')}</div>
                   <div><strong style="color:var(--text);">Email:</strong> ${esc(o.student_email || '-')}</div>
                   <div><strong style="color:var(--text);">Accepted:</strong> ${fmtDate(o.response_date || o.offer_date)}</div>
                   <div><strong style="color:var(--text);">Start:</strong> ${fmtDate(o.internship_start_date)}</div>

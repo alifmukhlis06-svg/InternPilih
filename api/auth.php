@@ -313,7 +313,7 @@ function loadInternPilihUserByEmail(string $email, bool $forUpdate = false): ?ar
                to_jsonb(u)->>'google_auth_user_id' AS google_auth_user_id,
                s.matric_id, COALESCE(s.faculty, a.faculty) AS faculty,
                COALESCE(s.campus, a.campus) AS campus,
-               s.programme, s.cgpa, s.coordinator_id, coordinator.name AS coordinator_name,
+               s.programme, s.programme_code, s.cgpa, s.coordinator_id, coordinator.name AS coordinator_name,
                a.programme AS coordinator_programme, a.staff_id, e.company_id
         FROM users u
         LEFT JOIN students s ON s.user_id = u.id
@@ -481,7 +481,7 @@ if ($method === 'POST') {
                to_jsonb(u)->>'google_auth_user_id' AS google_auth_user_id,
                s.matric_id, COALESCE(s.faculty, a.faculty) AS faculty,
                COALESCE(s.campus, a.campus) AS campus,
-               s.programme, s.cgpa, s.coordinator_id, coordinator.name AS coordinator_name,
+               s.programme, s.programme_code, s.cgpa, s.coordinator_id, coordinator.name AS coordinator_name,
                a.programme AS coordinator_programme, a.staff_id, e.company_id
         FROM users u
         LEFT JOIN students s ON s.user_id = u.id

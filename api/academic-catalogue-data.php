@@ -1,35 +1,8 @@
 <?php
-// Explicitly verified programme-code pairs only; subject codes and unresolved programmes pass through.
-function computingProgrammeCodeMappings(): array {
-    return [
-        'CS110' => 'CDCS110',
-        'CS111' => 'CDCS111',
-        'CS112' => 'CDCS112',
-        'CS143' => 'CDCS143',
-        'CS230' => 'CDCS230',
-        'CS240' => 'CDCS240',
-        'CS241' => 'CDCS241',
-        'CS242' => 'CDCS242',
-        'CS245' => 'CDCS245',
-        'CS246' => 'CDCS246',
-        'CS248' => 'CDCS248',
-        'CS249' => 'CDCS249',
-        'CS251' => 'CDCS251',
-        'CS253' => 'CDCS253',
-        'CS255' => 'CDCS255',
-        'CS259' => 'CDCS259',
-        'CS264' => 'CDCS264',
-        'CS266' => 'CDCS266',
-        'CS267' => 'CDCS267',
-        'CS270' => 'CDCS270',
-        'CS290' => 'CDCS290',
-        'CS291' => 'CDCS291',
-    ];
-}
-
+require_once __DIR__ . '/programme-codes.php';
 function canonicalProgrammeCode(string $code): string {
     $code = strtoupper(trim($code));
-    $map = computingProgrammeCodeMappings();
+    $map = computingProgrammeDisplayMappings();
     $old = isset($map[$code]) ? $code : array_search($code, $map, true);
     if ($old === false) return $code;
     // Supports the deployment-before-migration window without breaking either notation.
@@ -67,7 +40,7 @@ function academicCatalogueData(): array {
         $code = $row['code'];
         if (!isset($programmes[$code])) {
             $programmes[$code] = ['code' => $code, 'name' => $row['name'], 'display_name' => $row['display_name'],
-                'faculty' => $row['faculty'], 'level' => $row['level'], 'campuses' => [], 'aliases' => []];
+                'faculty' => $row['faculty'], 'level' => $row['level'], 'campuses' => [], 'aliases' => programmeCodeAliases($code)];
         }
         if ($row['campus_name'] !== null) $programmes[$code]['campuses'][] = $row['campus_name'];
     }

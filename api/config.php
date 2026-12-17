@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/error-handler.php';
+require_once __DIR__ . '/programme-codes.php';
 require_once __DIR__ . '/../config/db.php';
 
 // JSON response helper
@@ -23,7 +24,7 @@ function respond(mixed $data, int $code = 200): never {
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');
     header('X-Content-Type-Options: nosniff');
-    echo json_encode($data);
+    echo json_encode(programmeDisplayFields($data));
     exit;
 }
 
@@ -198,7 +199,7 @@ function currentUser(): ?array {
         SELECT u.id, u.name, u.email, to_jsonb(u)->>'phone' AS phone, u.role, s.matric_id,
                COALESCE(s.faculty, a.faculty) AS faculty,
                COALESCE(s.campus, a.campus) AS campus,
-               s.programme, s.cgpa, s.coordinator_id,
+               s.programme, s.programme_code, s.cgpa, s.coordinator_id,
                coordinator.name AS coordinator_name,
                a.programme AS coordinator_programme, a.staff_id, e.company_id
         FROM users u

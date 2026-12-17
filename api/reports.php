@@ -39,7 +39,7 @@ if ($report === 'placement') {
             u.name,
             sp.matric_id,
             sp.faculty,
-            sp.programme,
+            sp.programme, sp.programme_code,
             COUNT(o.id) FILTER (WHERE o.status = 'pending') AS pending_count,
             COUNT(o.id) FILTER (WHERE o.status = 'accepted') AS accepted_count,
             COUNT(o.id) FILTER (WHERE o.status = 'rejected') AS rejected_count,
@@ -53,7 +53,7 @@ if ($report === 'placement') {
         LEFT JOIN offers o ON o.student_id = u.id
         LEFT JOIN companies c ON c.id = o.company_id
         WHERE u.role = 'student' AND sp.coordinator_id = {$coordinatorId}
-        GROUP BY u.id, u.name, sp.matric_id, sp.faculty, sp.programme
+        GROUP BY u.id, u.name, sp.matric_id, sp.faculty, sp.programme, sp.programme_code
         ORDER BY u.name
     ");
     if (!$result) {
@@ -88,7 +88,7 @@ if ($report === 'placement') {
             $record['name'],
             $record['matric_id'] ?: '-',
             $record['faculty'] ?: '-',
-            $record['programme'] ?: '-',
+            programmeLabelWithCode($record['programme_code'], $record['programme']) ?: '-',
             $record['placement_company'] ?: '-',
             $record['placement_industry'] ?: '-',
             $record['placement_allowance'] !== null ? 'RM ' . number_format((float)$record['placement_allowance'], 2) : '-',

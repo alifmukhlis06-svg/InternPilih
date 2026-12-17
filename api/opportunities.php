@@ -38,6 +38,7 @@ function studentProgrammeMatchKeys(array $user): array {
     $student = $stmt->get_result()->fetch_assoc();
     if ($student && $student['programme_code']) {
         $keys[] = normaliseProgrammeValue($student['programme_code']);
+        foreach (programmeCodeAliases($student['programme_code']) as $code) $keys[] = normaliseProgrammeValue($code);
         foreach ([$student['name'],$student['display_name']] as $name) if ($name) $keys = array_merge($keys,programmeMatchKeys($name));
         $aliases = db()->prepare('SELECT alias FROM academic_programme_aliases WHERE programme_code=?');
         $aliases->execute([$student['programme_code']]);

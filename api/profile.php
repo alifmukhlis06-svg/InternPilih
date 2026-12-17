@@ -10,7 +10,7 @@ function profileForUser(int $id): ?array {
         SELECT u.id, u.name, u.email, to_jsonb(u)->>'phone' AS phone, u.role, s.matric_id,
                COALESCE(s.faculty, a.faculty) AS faculty,
                COALESCE(s.campus, a.campus) AS campus,
-               s.programme, s.cgpa, s.coordinator_id, coordinator.name AS coordinator_name,
+               s.programme, s.programme_code, s.cgpa, s.coordinator_id, coordinator.name AS coordinator_name,
                r.semester AS current_semester,
                s.academic_supervisor_assigned_at,
                supervisor.name AS academic_supervisor_name, supervisor.staff_id AS academic_supervisor_staff_id,
