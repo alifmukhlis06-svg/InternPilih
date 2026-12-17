@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/activity.php';
+require_once __DIR__ . '/academic-catalogue-data.php';
 
 $user = requireAuth();
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
@@ -74,7 +75,7 @@ function validatedOpportunityInput(array $input): array {
 
     $eligible = [];
     foreach ($programmes as $programme) {
-        $label = trim((string)$programme);
+        $label = canonicalProgrammeLabel(trim((string)$programme));
         $matchKeys = programmeMatchKeys($label);
         $normalised = preg_match('/^([A-Z]{1,4}[0-9]{2,3})\s+[—–-]/u', $label, $codeMatch)
             ? normaliseProgrammeValue($codeMatch[1]) : ($matchKeys ? (string)end($matchKeys) : '');

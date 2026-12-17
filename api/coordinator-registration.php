@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/academic-catalogue-data.php';
 
 function coordinatorSignupIdentity(): array {
     $identity = $_SESSION['coordinator_registration_identity'] ?? null;
@@ -28,6 +29,7 @@ function coordinatorSignupFields(array $data): array {
         || array_filter($codes, fn($code) => !is_string($code) || !preg_match('/^[A-Z0-9]{2,12}$/D', $code))) {
         respondError('Enter a six-digit staff ID and valid programme selections.', 422, 'invalid_staff_details');
     }
+    $codes = array_map('canonicalProgrammeCode', $codes);
     $options = coordinatorSignupOptions();
     if (!in_array($campus, array_column($options['campuses'], 'name'), true)
         || !in_array($faculty, array_column($options['faculties'], 'name'), true)) {

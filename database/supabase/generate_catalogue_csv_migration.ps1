@@ -14,6 +14,11 @@ function Url([string]$s) {
 $oldSql = Get-Content (Join-Path $PSScriptRoot 'academic_catalogue_migration.sql') -Raw -Encoding UTF8
 $matches = [regex]::Matches($oldSql, "\('([A-Z]{1,4}\d{2,3})','(?:[^']|'')*','((?:[^']|'')*)','(?:diploma|degree)'")
 $old = @{}; foreach ($m in $matches) { $old[$m.Groups[1].Value] = $m.Groups[2].Value.Replace("''", "'") }
+# Verified CDCS rows retain the same faculty as their legacy programme identities.
+foreach ($code in @('CDCS110','CDCS111','CDCS112','CDCS143','CDCS230','CDCS240','CDCS241','CDCS242','CDCS245','CDCS246','CDCS248','CDCS249','CDCS251','CDCS253','CDCS255','CDCS259','CDCS264','CDCS266','CDCS267','CDCS270','CDCS290','CDCS291')) {
+  $legacyCode = $code.Substring(2)
+  if ($old.ContainsKey($legacyCode)) { $old[$code] = $old[$legacyCode] }
+}
 $facultyNames = @{}
 foreach ($row in $rows | Where-Object row_type -eq 'programme') {
   if ($old.ContainsKey($row.programme_code)) {
