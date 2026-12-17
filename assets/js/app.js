@@ -463,6 +463,44 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 
+// Desktop student hover stability: immediate entry, cancellable 120ms leave grace.
+(function () {
+  const sidebar = document.getElementById('sidebar');
+  if (!sidebar || document.documentElement.dataset.requiredRole !== 'student') return;
+  const desktop = window.matchMedia('(min-width:769px)');
+  let leaveTimer;
+  function cancelLeave() { clearTimeout(leaveTimer); leaveTimer = undefined; }
+  function closeSoon() {
+    if (leaveTimer) return;
+    leaveTimer = setTimeout(function () { leaveTimer = undefined; sidebar.classList.remove('sidebar-hover-open'); }, 120);
+  }
+  sidebar.addEventListener('pointerenter', function (event) {
+    if (!desktop.matches || event.pointerType === 'touch') return;
+    cancelLeave();
+    sidebar.classList.add('sidebar-hover-open');
+  });
+  sidebar.addEventListener('pointerleave', function () {
+    closeSoon();
+  });
+  document.addEventListener('pointermove', function (event) {
+    if (!desktop.matches || event.pointerType === 'touch' || !sidebar.classList.contains('sidebar-hover-open')) return;
+    const bounds = sidebar.getBoundingClientRect();
+    const buffer = sidebar.classList.contains('sidebar-hover-open') ? 12 : 0;
+    if (event.clientX >= bounds.left - buffer && event.clientX <= bounds.right + buffer
+        && event.clientY >= bounds.top - buffer && event.clientY <= bounds.bottom + buffer) {
+      cancelLeave();
+      sidebar.classList.add('sidebar-hover-open');
+    } else if (sidebar.classList.contains('sidebar-hover-open')) {
+      closeSoon();
+    }
+  }, { passive:true });
+  document.addEventListener('pointerleave', closeSoon);
+  desktop.addEventListener('change', function () {
+    cancelLeave();
+    sidebar.classList.remove('sidebar-hover-open');
+  });
+})();
+
 // Mobile sidebar
 (function () {
   const sidebar  = document.getElementById('sidebar');

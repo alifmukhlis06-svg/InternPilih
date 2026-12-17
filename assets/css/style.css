@@ -338,7 +338,7 @@ a { color:inherit; }
 /* Desktop glass rail: expand over the workspace without changing .main. */
 @media (min-width:769px) {
   .sidebar { transition:none; }
-  .sidebar:is(:hover,:focus-within) {
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) {
     width:var(--sidebar-expanded);
     box-shadow:0 22px 54px rgba(54,39,82,.18),inset 0 1px 0 rgba(255,255,255,.76);
   }
@@ -356,7 +356,7 @@ a { color:inherit; }
     transform:translateX(-5px);
     transition:opacity .14s ease-out,transform .14s ease-out;
   }
-  .sidebar:is(:hover,:focus-within) .sidebar-logo > div:last-child {
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .sidebar-logo > div:last-child {
     max-width:150px;
     opacity:1;
     transform:translateX(0);
@@ -386,7 +386,7 @@ a { color:inherit; }
     transform:translateX(-4px);
     transition:opacity .14s ease-out,transform .14s ease-out;
   }
-  .sidebar:is(:hover,:focus-within) .nav-item {
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .nav-item {
     grid-template-columns:30px minmax(0,1fr) 24px;
     grid-template-areas:'icon label badge';
     column-gap:8px;
@@ -394,11 +394,11 @@ a { color:inherit; }
     padding-inline:11px;
     font-size:12px;
   }
-  .sidebar:is(:hover,:focus-within) .nav-item .nav-icon {
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .nav-item .nav-icon {
     width:30px;
     justify-self:stretch;
   }
-  .sidebar:is(:hover,:focus-within) .nav-label {
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .nav-label {
     grid-area:label;
     max-width:none;
     opacity:1;
@@ -406,7 +406,7 @@ a { color:inherit; }
     text-overflow:ellipsis;
     transform:translateX(0);
   }
-  .sidebar:is(:hover,:focus-within) .nav-badge {
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .nav-badge {
     grid-area:badge;
     position:static;
     justify-self:end;
@@ -418,7 +418,7 @@ a { color:inherit; }
     justify-content:flex-start;
     transition:none;
   }
-  .sidebar:is(:hover,:focus-within) .user-card { width:100%; padding-inline:9px; }
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .user-card { width:100%; padding-inline:9px; }
   .sidebar .user-info {
     display:block;
     min-width:0;
@@ -428,9 +428,9 @@ a { color:inherit; }
     white-space:nowrap;
     transition:opacity .1s ease-out;
   }
-  .sidebar:is(:hover,:focus-within) .user-info { max-width:145px; opacity:1; }
-  .sidebar:is(:hover,:focus-within) .user-info p,
-  .sidebar:is(:hover,:focus-within) .user-info span { overflow:hidden; text-overflow:ellipsis; }
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .user-info { max-width:145px; opacity:1; }
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .user-info p,
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .user-info span { overflow:hidden; text-overflow:ellipsis; }
   .logout-btn {
     display:grid;
     grid-template-columns:1fr;
@@ -447,7 +447,7 @@ a { color:inherit; }
   .logout-btn .nav-label {
     min-width:0;
   }
-  .sidebar:is(:hover,:focus-within) .logout-btn {
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .logout-btn {
     grid-template-columns:30px minmax(0,1fr) 24px;
     grid-template-areas:'icon label badge';
     column-gap:8px;
@@ -456,11 +456,11 @@ a { color:inherit; }
     padding-inline:11px;
     font-size:12px;
   }
-  .sidebar:is(:hover,:focus-within) .logout-btn i {
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .logout-btn i {
     width:30px;
     align-self:center;
   }
-  .sidebar:is(:hover,:focus-within) .logout-btn .nav-label { grid-area:label; }
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .logout-btn .nav-label { grid-area:label; }
   .readonly-note {
     display:grid;
     grid-template-columns:1fr 0;
@@ -476,15 +476,15 @@ a { color:inherit; }
     opacity:0;
     overflow:hidden;
   }
-  .sidebar:is(:hover,:focus-within) .readonly-note {
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .readonly-note {
     grid-template-columns:20px 1fr;
     column-gap:7px;
     padding-inline:11px;
     font-size:10px;
     line-height:1.35;
   }
-  .sidebar:is(:hover,:focus-within) .readonly-note strong,
-  .sidebar:is(:hover,:focus-within) .readonly-note span { max-width:170px; opacity:1; }
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .readonly-note strong,
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .readonly-note span { max-width:170px; opacity:1; }
 }
 
 /* Compress spacing before considering overflow on unusually short desktop
@@ -509,7 +509,7 @@ a { color:inherit; }
   .user-card { width:43px; padding:3px; }
   .user-avatar { width:33px; height:33px; }
   .logout-btn { width:38px; min-height:33px; padding:4px; }
-  .sidebar:is(:hover,:focus-within) .sidebar-footer { display:grid; }
+  .sidebar:is(:hover,:focus-within,.sidebar-hover-open) .sidebar-footer { display:grid; }
 }
 
 @media (min-width:769px) and (max-height:480px) {
@@ -1300,7 +1300,7 @@ html[data-theme="dark"] .accessibility-panel { background:#0d0918; border-color:
     backdrop-filter:none;
     -webkit-backdrop-filter:none;
   }
-  html[data-required-role="student"] .sidebar:is(:hover,:focus-within) { box-shadow:none; }
+  html[data-required-role="student"] .sidebar:is(:hover,:focus-within,.sidebar-hover-open) { box-shadow:none; }
   html[data-required-role="student"] .sidebar::before,
   html[data-required-role="student"] .sidebar::after {
     content:"";
@@ -1326,10 +1326,10 @@ html[data-theme="dark"] .accessibility-panel { background:#0d0918; border-color:
     transform:translateX(calc(var(--sidebar-rail) - var(--sidebar-expanded)));
     transition:transform .16s ease-out;
   }
-  html[data-required-role="student"] .sidebar:is(:hover,:focus-within)::before {
+  html[data-required-role="student"] .sidebar:is(:hover,:focus-within,.sidebar-hover-open)::before {
     opacity:0;
   }
-  html[data-required-role="student"] .sidebar:is(:hover,:focus-within)::after {
+  html[data-required-role="student"] .sidebar:is(:hover,:focus-within,.sidebar-hover-open)::after {
     transform:translateX(0);
   }
   @media (prefers-reduced-motion:reduce) {
@@ -1368,4 +1368,19 @@ html[data-theme="dark"] .accessibility-panel { background:#0d0918; border-color:
 @media (max-width:600px) {
   .login-page { overflow-x:hidden; }
   .login-card { max-width:100%; }
+}
+
+/* Student desktop hover: stable icon targets and a retained panel during brief boundary crossings.
+   Geometry still changes immediately; only existing transform/opacity visuals animate. */
+@media (min-width:769px) {
+  html[data-required-role="student"] .sidebar .nav-item {
+    grid-template-columns:30px minmax(0,1fr) 24px;
+    grid-template-areas:'icon label badge';
+    column-gap:8px;
+    justify-items:stretch;
+    padding-inline:11px;
+    transform:none;
+  }
+  html[data-required-role="student"] .sidebar .nav-item .nav-icon { width:30px; position:absolute; grid-area:auto; left:11px; top:50%; transform:translateY(-50%); }
+  html[data-required-role="student"] .sidebar .nav-label { grid-area:label; }
 }
